@@ -1,0 +1,318 @@
+name: Build APK from index.html
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Generate Android wrapper project
+        run: |
+          APP_NAME="HTML2APK Studio"
+          PKG="com.example.html2apk"
+          PKG_DIR="app/src/main/java/com/example/html2apk"
+
+          mkdir -p "$PKG_DIR" app/src/main/res/values app/src/main/assets/www
+
+          # Copy your index.html (and any sibling assets if you add them later)
+          cp index.html app/src/main/assets/www/index.html
+
+          cat <<'EOF' > settings.gradle
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "HTML2APK"
+          include ':app'
+          EOF
+
+          cat <<'EOF' > build.gradle
+          plugins {
+              id 'com.android.application' version '8.5.2' apply false
+          }
+          EOF
+
+          cat <<'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          EOF
+
+          cat <<EOF > app/build.gradle
+          plugins {
+              id 'com.android.application'
+          }
+          android {
+              namespace '$PKG'
+              compileSdk 35
+              defaultConfig {
+                  applicationId "$PKG"
+                  minSdk 24
+                  targetSdk 35
+                  versionCode 1
+                  versionName "1.0.0"
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          EOF
+
+          cat <<EOF > app/src/main/res/values/strings.xml
+          <resources>
+              <string name="app_name">$APP_NAME</string>
+          </resources>
+          EOF
+
+          cat <<'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+              <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+
+              <application
+                  android:allowBackup="true"
+                  android:label="@string/app_name"
+                  android:hardwareAccelerated="true"
+                  android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat <<'EOF' > "$PKG_DIR/MainActivity.java"
+          package com.example.html2apk;
+
+          import android.app.Activity;
+          import android.content.ActivityNotFoundException;
+          import android.content.ClipData;
+          import android.content.Intent;
+          import android.graphics.Color;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.util.Base64;
+          import android.view.Window;
+          import android.webkit.DownloadListener;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.URLUtil;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.Toast;
+
+          import java.io.OutputStream;
+          import java.net.URLDecoder;
+          import java.nio.charset.StandardCharsets;
+
+          public class MainActivity extends Activity {
+              private static final int FILE_CHOOSER_REQUEST_CODE = 1001;
+              private static final int SAVE_FILE_REQUEST_CODE = 1002;
+
+              private WebView webView;
+              private ValueCallback<Uri[]> filePathCallback;
+              private byte[] pendingSaveBytes;
+              private String pendingSaveName;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  requestWindowFeature(Window.FEATURE_NO_TITLE);
+                  getWindow().setStatusBarColor(Color.parseColor("#0b1120"));
+
+                  webView = new WebView(this);
+                  WebSettings s = webView.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setDatabaseEnabled(true);
+                  s.setAllowFileAccess(true);
+                  s.setAllowFileAccessFromFileURLs(true);
+                  s.setAllowUniversalAccessFromFileURLs(true);
+                  s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                  s.setMediaPlaybackRequiresUserGesture(false);
+
+                  AndroidBridge bridge = new AndroidBridge();
+                  webView.addJavascriptInterface(bridge, "Android");
+
+                  // Intercept <a download> with blob: URLs and route to Android Save dialog
+                  webView.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public void onPageFinished(WebView view, String url) {
+                          super.onPageFinished(view, url);
+                          String js =
+                              "(function(){" +
+                              "if(window.__blobHook)return;window.__blobHook=true;" +
+                              "document.addEventListener('click',function(e){" +
+                              "var a=e.target&&e.target.closest?e.target.closest('a[download]'):null;" +
+                              "if(!a||!a.href||a.href.indexOf('blob:')!==0)return;" +
+                              "e.preventDefault();" +
+                              "var name=a.getAttribute('download')||'export.bin';" +
+                              "fetch(a.href).then(r=>r.blob()).then(b=>{" +
+                              "var rd=new FileReader();" +
+                              "rd.onloadend=function(){" +
+                              "var b64=String(rd.result||'').split(',')[1]||'';" +
+                              "window.Android.saveFileBase64(name,b64,b.type||'application/octet-stream');" +
+                              "};rd.readAsDataURL(b);" +
+                              "});},true);})();";
+                          view.evaluateJavascript(js, null);
+                      }
+                  });
+
+                  // Open native Android file picker for <input type="file">
+                  webView.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                          if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                          filePathCallback = callback;
+
+                          Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                          intent.addCategory(Intent.CATEGORY_OPENABLE);
+                          intent.setType("*/*");
+                          if (params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                              intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                          }
+                          try {
+                              startActivityForResult(Intent.createChooser(intent, "Select files"), FILE_CHOOSER_REQUEST_CODE);
+                              return true;
+                          } catch (ActivityNotFoundException e) {
+                              filePathCallback = null;
+                              Toast.makeText(MainActivity.this, "No file picker found", Toast.LENGTH_SHORT).show();
+                              return false;
+                          }
+                      }
+                  });
+
+                  webView.setDownloadListener((url, ua, cd, mime, len) -> {
+                      if (url != null && url.startsWith("data:")) {
+                          try {
+                              int comma = url.indexOf(',');
+                              String header = url.substring(5, comma);
+                              String payload = url.substring(comma + 1);
+                              byte[] bytes = header.endsWith(";base64")
+                                  ? Base64.decode(payload, Base64.DEFAULT)
+                                  : URLDecoder.decode(payload, "UTF-8").getBytes(StandardCharsets.UTF_8);
+                              String name = URLUtil.guessFileName(url, cd, mime);
+                              startSave(name, mime, bytes);
+                          } catch (Exception e) {
+                              Toast.makeText(this, "Export failed", Toast.LENGTH_SHORT).show();
+                          }
+                      }
+                  });
+
+                  setContentView(webView);
+                  webView.loadUrl("file:///android_asset/www/index.html");
+              }
+
+              private void startSave(String filename, String mime, byte[] bytes) {
+                  pendingSaveBytes = bytes;
+                  pendingSaveName = (filename != null && !filename.isEmpty()) ? filename : "export.bin";
+                  Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                  intent.addCategory(Intent.CATEGORY_OPENABLE);
+                  intent.setType((mime != null && !mime.isEmpty()) ? mime : "application/octet-stream");
+                  intent.putExtra(Intent.EXTRA_TITLE, pendingSaveName);
+                  try {
+                      startActivityForResult(intent, SAVE_FILE_REQUEST_CODE);
+                  } catch (ActivityNotFoundException e) {
+                      pendingSaveBytes = null;
+                      Toast.makeText(this, "No file saver found", Toast.LENGTH_SHORT).show();
+                  }
+              }
+
+              @Override
+              protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+                  super.onActivityResult(requestCode, resultCode, data);
+                  if (requestCode == FILE_CHOOSER_REQUEST_CODE && filePathCallback != null) {
+                      Uri[] results = null;
+                      if (resultCode == Activity.RESULT_OK && data != null) {
+                          ClipData clip = data.getClipData();
+                          if (clip != null && clip.getItemCount() > 0) {
+                              results = new Uri[clip.getItemCount()];
+                              for (int i = 0; i < clip.getItemCount(); i++) results[i] = clip.getItemAt(i).getUri();
+                          } else {
+                              results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+                          }
+                      }
+                      filePathCallback.onReceiveValue(results);
+                      filePathCallback = null;
+                  } else if (requestCode == SAVE_FILE_REQUEST_CODE && pendingSaveBytes != null) {
+                      if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+                          try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
+                              if (out != null) {
+                                  out.write(pendingSaveBytes);
+                                  Toast.makeText(this, "Saved: " + pendingSaveName, Toast.LENGTH_SHORT).show();
+                              }
+                          } catch (Exception e) {
+                              Toast.makeText(this, "Save failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                          }
+                      }
+                      pendingSaveBytes = null;
+                  }
+              }
+
+              public class AndroidBridge {
+                  @JavascriptInterface
+                  public void saveFileBase64(String filename, String b64, String mime) {
+                      runOnUiThread(() -> {
+                          try {
+                              startSave(filename, mime, Base64.decode(b64, Base64.DEFAULT));
+                          } catch (Exception e) {
+                              Toast.makeText(MainActivity.this, "Invalid export data", Toast.LENGTH_SHORT).show();
+                          }
+                      });
+                  }
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (webView != null && webView.canGoBack()) webView.goBack();
+                  else super.onBackPressed();
+              }
+          }
+          EOF
+
+      - name: Build Debug APK
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: html2apk-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
