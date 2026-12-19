@@ -1,0 +1,2448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>HTML to APK &amp; AAB Studio v3.0 — Browser Android &amp; GitHub Studio</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0b1120;
+      color: #e2e8f0;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      -webkit-tap-highlight-color: transparent;
+    }
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      backdrop-filter: blur(12px);
+    }
+    .drop-active {
+      border-color: #10b981 !important;
+      background: rgba(16, 185, 129, 0.08) !important;
+    }
+    .mask-circle { border-radius: 9999px; }
+    .mask-squircle { border-radius: 28%; }
+    .mask-rounded { border-radius: 18%; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800/80 bg-slate-950/70 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+          <svg class="w-6 h-6 text-slate-950" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-white tracking-tight truncate">HTML to APK &amp; AAB Studio <span class="text-emerald-400 text-xs font-mono">v3.0</span></h1>
+          <p class="text-xs text-slate-400 truncate">Client-side APK/AAB compiler · Gradle Project Export · GitHub Actions · Device Preview</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          100% Local &amp; Private
+        </span>
+        <button id="btnOpenPreview" type="button" class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-cyan-600 hover:bg-cyan-500 text-slate-950 transition cursor-pointer flex items-center gap-1.5">
+          <span>📱</span><span class="hidden sm:inline">Live Preview</span>
+        </button>
+        <button id="btnLoadSample" type="button" class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+          Load Sample
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left Column: Source & Configuration (7 cols) -->
+    <div class="lg:col-span-7 space-y-6">
+
+      <!-- Step 1: HTML Source & Multi-File Editor -->
+      <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold flex items-center justify-center">1</span>
+            <h2 class="text-sm sm:text-base font-semibold text-white">HTML Source &amp; Project IDE</h2>
+          </div>
+          <div class="inline-flex flex-wrap rounded-lg bg-slate-900 p-1 border border-slate-800">
+            <button id="tabFiles" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium bg-slate-800 text-white transition cursor-pointer">Upload Files</button>
+            <button id="tabEditor" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium text-slate-400 hover:text-white transition cursor-pointer">Code IDE</button>
+            <button id="tabGithub" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium text-slate-400 hover:text-white transition cursor-pointer">From GitHub</button>
+            <button id="tabUrl" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium text-slate-400 hover:text-white transition cursor-pointer">Live URL</button>
+          </div>
+        </div>
+
+        <!-- Upload Panel -->
+        <div id="panelFiles" class="space-y-3">
+          <label id="dropZone" for="fileInput" class="flex flex-col items-center justify-center border-2 border-dashed border-slate-700 hover:border-emerald-500/60 rounded-xl p-6 sm:p-8 text-center cursor-pointer transition bg-slate-900/40">
+            <svg class="w-10 h-10 text-slate-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            <p class="text-sm font-medium text-slate-200">Drop <span class="text-emerald-400">.html</span> file (plus optional CSS, JS, images)</p>
+            <p class="text-xs text-slate-400 mt-1">Or tap to browse from your device</p>
+            <input id="fileInput" type="file" multiple accept=".html,.htm,.css,.js,.json,.png,.jpg,.jpeg,.svg,.webp,.woff2,.mp3,.wav" class="hidden" />
+          </label>
+
+          <div id="fileListWrap" class="hidden space-y-2">
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span id="fileCountLabel">0 files staged</span>
+              <button id="btnClearFiles" type="button" class="text-rose-400 hover:text-rose-300 font-medium cursor-pointer">Clear all</button>
+            </div>
+            <ul id="fileList" class="max-h-40 overflow-y-auto divide-y divide-slate-800/80 rounded-lg border border-slate-800 bg-slate-950/60 text-xs"></ul>
+          </div>
+        </div>
+
+        <!-- Multi-File Code IDE Panel -->
+        <div id="panelEditor" class="hidden space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800">
+              <button type="button" data-ide-tab="index.html" class="ide-tab px-3 py-1 rounded text-xs font-mono bg-slate-800 text-emerald-300 cursor-pointer">index.html</button>
+              <button type="button" data-ide-tab="style.css" class="ide-tab px-3 py-1 rounded text-xs font-mono text-slate-400 hover:text-white cursor-pointer">style.css</button>
+              <button type="button" data-ide-tab="app.js" class="ide-tab px-3 py-1 rounded text-xs font-mono text-slate-400 hover:text-white cursor-pointer">app.js</button>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] text-slate-400">
+              <span id="ideSaveStatus" class="text-emerald-400">Auto-saved</span>
+              <button id="btnClearIde" type="button" class="text-rose-400 hover:text-rose-300 cursor-pointer">Reset IDE</button>
+            </div>
+          </div>
+          <textarea id="htmlCodeInput" rows="12" spellcheck="false" placeholder="Write or paste your HTML5 code here..." class="w-full rounded-xl bg-slate-950/80 border border-slate-700 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none p-3 text-slate-200 font-mono text-sm leading-relaxed"></textarea>
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span id="editorByteCount">0 bytes</span>
+            <span>Staged as <code id="ideTargetPath" class="text-emerald-300">assets/www/index.html</code></span>
+          </div>
+        </div>
+
+        <!-- GitHub Loader Panel -->
+        <div id="panelGithub" class="hidden space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="githubUrlInput" type="url" placeholder="https://github.com/user/repo/blob/main/index.html" class="flex-1 min-h-[44px] px-3 rounded-xl bg-slate-950/80 border border-slate-700 focus:border-emerald-500 outline-none text-white font-mono text-sm" />
+            <button id="btnFetchGithub" type="button" class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition shrink-0 cursor-pointer">
+              Fetch HTML
+            </button>
+          </div>
+          <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer select-none">
+            <input id="optBundleRepoAssets" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+            <span>Also bundle sibling CSS/JS/image assets from the same GitHub folder</span>
+          </label>
+          <div id="githubStatus" class="text-xs text-slate-400 rounded-xl bg-slate-950/60 border border-slate-800 px-3 py-2">
+            Supports <code class="text-emerald-300">github.com/.../blob/...</code>, <code class="text-emerald-300">raw.githubusercontent.com</code>, <code class="text-emerald-300">*.github.io</code>, or a repo URL.
+          </div>
+        </div>
+
+        <!-- Live HTTPS URL Panel -->
+        <div id="panelUrl" class="hidden space-y-2.5">
+          <input id="liveUrlInput" type="url" placeholder="https://your-username.github.io/chess-master/" class="w-full min-h-[44px] px-3 rounded-xl bg-slate-950/80 border border-slate-700 focus:border-emerald-500 outline-none text-white font-mono text-sm" />
+          <div class="text-xs text-slate-400 rounded-xl bg-slate-950/60 border border-slate-800 px-3 py-2 leading-relaxed">
+            Loads your hosted <code class="text-emerald-300">https://</code> web app directly in the WebView. Recommended for <strong class="text-slate-200">Firebase</strong> or <strong class="text-slate-200">WebRTC</strong> apps needing an authorized HTTPS origin.
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 2: App Metadata, Manifest & Permissions -->
+      <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold flex items-center justify-center">2</span>
+          <h2 class="text-sm sm:text-base font-semibold text-white">Android Manifest &amp; Permissions</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="appName" class="block text-xs font-medium text-slate-300 mb-1.5">App Name</label>
+            <input id="appName" type="text" value="My Web App" maxlength="40" class="w-full min-h-[44px] px-3 rounded-xl bg-slate-950/80 border border-slate-700 focus:border-emerald-500 outline-none text-white" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="packageName" class="block text-xs font-medium text-slate-300">Package ID</label>
+              <span id="pkgStatus" class="text-[11px] font-medium text-emerald-400">Valid</span>
+            </div>
+            <input id="packageName" type="text" value="com.example.mywebapp" class="w-full min-h-[44px] px-3 rounded-xl bg-slate-950/80 border border-slate-700 focus:border-emerald-500 outline-none text-white font-mono" />
+          </div>
+          <div>
+            <label for="versionName" class="block text-xs font-medium text-slate-300 mb-1.5">Version Name</label>
+            <input id="versionName" type="text" value="1.0.0" class="w-full min-h-[44px] px-3 rounded-xl bg-slate-950/80 border border-slate-700 focus:border-emerald-500 outline-none text-white" />
+          </div>
+          <div>
+            <label for="versionCode" class="block text-xs font-medium text-slate-300 mb-1.5">Version Code (Integer)</label>
+            <input id="versionCode" type="number" min="1" max="2100000000" value="1" class="w-full min-h-[44px] px-3 rounded-xl bg-slate-950/80 border border-slate-700 focus:border-emerald-500 outline-none text-white" />
+          </div>
+          <div>
+            <label for="targetSdk" class="block text-xs font-medium text-slate-300 mb-1.5">Target Android SDK</label>
+            <select id="targetSdk" class="w-full min-h-[44px] px-3 rounded-xl bg-slate-950/80 border border-slate-700 focus:border-emerald-500 outline-none text-white">
+              <option value="35" selected>API 35 (Android 15 — Play Store Default)</option>
+              <option value="34">API 34 (Android 14)</option>
+              <option value="36">API 36 (Android 16)</option>
+            </select>
+          </div>
+          <div>
+            <label for="orientation" class="block text-xs font-medium text-slate-300 mb-1.5">Screen Orientation</label>
+            <select id="orientation" class="w-full min-h-[44px] px-3 rounded-xl bg-slate-950/80 border border-slate-700 focus:border-emerald-500 outline-none text-white">
+              <option value="unspecified" selected>Auto (Sensor)</option>
+              <option value="portrait">Portrait Locked</option>
+              <option value="landscape">Landscape Locked</option>
+            </select>
+          </div>
+          <div>
+            <label for="deepLinkScheme" class="block text-xs font-medium text-slate-300 mb-1.5">Deep Link Scheme (optional)</label>
+            <input id="deepLinkScheme" type="text" placeholder="myapp (for myapp://open)" class="w-full min-h-[44px] px-3 rounded-xl bg-slate-950/80 border border-slate-700 focus:border-emerald-500 outline-none text-white font-mono text-sm" />
+          </div>
+          <div>
+            <label for="statusBarColor" class="block text-xs font-medium text-slate-300 mb-1.5">Status / Splash Bar Color</label>
+            <div class="flex items-center gap-2">
+              <input id="statusBarColor" type="color" value="#0b1120" class="w-12 h-11 rounded-lg bg-slate-950 border border-slate-700 cursor-pointer" />
+              <input id="statusBarHex" type="text" value="#0b1120" class="flex-1 min-h-[44px] px-3 rounded-xl bg-slate-950/80 border border-slate-700 text-white font-mono text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Behavior & Permissions Toggles -->
+        <div class="space-y-2 pt-1">
+          <div class="text-xs font-semibold text-slate-300">Runtime &amp; Manifest Flags</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 cursor-pointer">
+              <div><div class="text-xs font-medium text-slate-200">Fullscreen (No Title Bar)</div><div class="text-[11px] text-slate-400">Hides legacy action bar</div></div>
+              <input id="optNoTitle" type="checkbox" checked class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 cursor-pointer">
+              <div><div class="text-xs font-medium text-slate-200">Internet &amp; Network</div><div class="text-[11px] text-slate-400">INTERNET + ACCESS_NETWORK_STATE</div></div>
+              <input id="optInternet" type="checkbox" checked class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 cursor-pointer">
+              <div><div class="text-xs font-medium text-slate-200">Hardware Acceleration</div><div class="text-[11px] text-slate-400">Smooth Canvas / WebGL</div></div>
+              <input id="optHwAccel" type="checkbox" checked class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 cursor-pointer">
+              <div><div class="text-xs font-medium text-slate-200">Cleartext HTTP</div><div class="text-[11px] text-slate-400">Allow non-HTTPS traffic</div></div>
+              <input id="optCleartext" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 cursor-pointer">
+              <div><div class="text-xs font-medium text-slate-200">Microphone (WebRTC)</div><div class="text-[11px] text-slate-400">RECORD_AUDIO + MODIFY_AUDIO</div></div>
+              <input id="optAudio" type="checkbox" checked class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 cursor-pointer">
+              <div><div class="text-xs font-medium text-slate-200">Camera Access</div><div class="text-[11px] text-slate-400">android.permission.CAMERA</div></div>
+              <input id="optCamera" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 cursor-pointer">
+              <div><div class="text-xs font-medium text-slate-200">Location (GPS)</div><div class="text-[11px] text-slate-400">ACCESS_FINE_LOCATION</div></div>
+              <input id="optLocation" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 cursor-pointer">
+              <div><div class="text-xs font-medium text-slate-200">Notifications &amp; Vibrate</div><div class="text-[11px] text-slate-400">POST_NOTIFICATIONS + VIBRATE</div></div>
+              <input id="optNotify" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 cursor-pointer sm:col-span-2">
+              <div><div class="text-xs font-medium text-slate-200">Storage Read Access</div><div class="text-[11px] text-slate-400">READ_EXTERNAL_STORAGE (maxSdk 32) / READ_MEDIA_IMAGES</div></div>
+              <input id="optStorage" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 3: Adaptive Icon & Signing Keystore -->
+      <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold flex items-center justify-center">3</span>
+          <h2 class="text-sm sm:text-base font-semibold text-white">Adaptive Icon &amp; Signing Key</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 items-start">
+          <div class="space-y-3">
+            <div class="flex items-center gap-4">
+              <canvas id="iconCanvas" width="512" height="512" class="w-20 h-20 rounded-2xl border border-slate-700 shadow-lg shrink-0 bg-slate-900"></canvas>
+              <div class="space-y-2 min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <label for="iconUpload" class="min-h-[36px] px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 cursor-pointer inline-flex items-center">
+                    Upload Icon
+                  </label>
+                  <input id="iconUpload" type="file" accept="image/*" class="hidden" />
+                  <button id="btnResetIcon" type="button" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-slate-400 cursor-pointer">Reset</button>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input id="iconBgColor" type="color" value="#10b981" class="w-8 h-8 rounded cursor-pointer bg-transparent border-0" title="Icon Background" />
+                  <input id="iconGlyph" type="text" value="⚡" maxlength="3" class="w-16 min-h-[36px] px-2 rounded-lg bg-slate-950 border border-slate-700 text-center text-white" title="Icon Symbol or Text" />
+                </div>
+              </div>
+            </div>
+            <!-- Adaptive Icon Mask Previews -->
+            <div class="flex items-center gap-3 pt-1">
+              <span class="text-[11px] text-slate-400">Launcher masks:</span>
+              <canvas id="maskCircle" width="96" height="96" class="w-9 h-9 mask-circle border border-slate-700" title="Circle"></canvas>
+              <canvas id="maskSquircle" width="96" height="96" class="w-9 h-9 mask-squircle border border-slate-700" title="Squircle"></canvas>
+              <canvas id="maskRounded" width="96" height="96" class="w-9 h-9 mask-rounded border border-slate-700" title="Rounded Square"></canvas>
+              <button id="btnDlMipmaps" type="button" class="ml-auto text-[11px] text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer">Export mdpi–xxxhdpi ZIP</button>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-200">RSA-2048 Signing Key</span>
+              <span id="keyStatusBadge" class="text-[11px] px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/25">Auto-generated</span>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-snug">Export `.jwk.json` to reuse across Studio builds, or export `.pem` for Play App Signing.</p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button id="btnExportKey" type="button" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 cursor-pointer">Export Key</button>
+              <button id="btnExportPem" type="button" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 cursor-pointer">Export .PEM</button>
+              <label for="importKeyInput" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 cursor-pointer inline-flex items-center">Import Key</label>
+              <input id="importKeyInput" type="file" accept=".json,application/json,text/plain,*/*" class="hidden" />
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right Column: Build, Android Studio Export, GitHub Actions & Inspector (5 cols) -->
+    <div class="lg:col-span-5 space-y-6">
+
+      <!-- Local Compiler Card -->
+      <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+        <div>
+          <label for="outputFormat" class="block text-xs font-medium text-slate-300 mb-1.5">Direct Browser Build Target</label>
+          <select id="outputFormat" class="w-full min-h-[44px] px-3 rounded-xl bg-slate-950/80 border border-slate-700 focus:border-emerald-500 outline-none text-white">
+            <option value="both" selected>Both .AAB (Play Store) + .APK (Direct Install)</option>
+            <option value="aab">.AAB Only (Google Play Store App Bundle)</option>
+            <option value="apk">.APK Only (Direct Device Sideload)</option>
+          </select>
+        </div>
+
+        <button id="btnBuildApk" type="button" class="w-full min-h-[52px] rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 active:scale-[0.99] text-slate-950 font-bold text-sm sm:text-base shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+          </svg>
+          Build &amp; Sign Package
+        </button>
+
+        <div class="rounded-xl bg-amber-500/10 border border-amber-500/25 px-3 py-2 text-[11px] text-amber-200/90 leading-relaxed">
+          Direct browser builds use a minimal <code class="text-amber-100">WebView</code> wrapper without native file pickers or download callbacks. For native <strong>JSON / file import &amp; export</strong>, use <strong>Export Gradle Project (.zip)</strong> below.
+        </div>
+
+        <!-- Build Console -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span class="font-medium">Compiler Log</span>
+            <span id="buildBadge" class="text-[11px] text-slate-500">Ready</span>
+          </div>
+          <div id="buildLog" class="h-36 overflow-y-auto rounded-xl bg-slate-950 border border-slate-800 p-3 font-mono text-xs text-slate-300 space-y-1">
+            <div class="text-slate-500">Waiting for HTML input, Code IDE, or Live URL...</div>
+          </div>
+        </div>
+
+        <!-- Download Result Card -->
+        <div id="resultCard" class="hidden rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-4 space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="text-sm font-bold text-emerald-300">Package Ready</div>
+              <div id="resultMeta" class="text-xs text-slate-300 mt-0.5">Signed &amp; Verified</div>
+            </div>
+            <span id="resultSize" class="px-2 py-1 rounded bg-slate-900/80 text-xs font-mono text-emerald-300 border border-emerald-500/20">0 KB</span>
+          </div>
+          <div class="grid grid-cols-1 gap-2">
+            <button id="btnDownloadAab" type="button" class="hidden w-full min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition cursor-pointer">
+              Download .AAB (Play Store)
+            </button>
+            <button id="btnDownloadApk" type="button" class="hidden w-full min-h-[44px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition cursor-pointer">
+              Download .APK (Direct Install)
+            </button>
+          </div>
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span>Primary Output SHA-256</span>
+              <button id="btnCopySha" type="button" class="text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer">Copy</button>
+            </div>
+            <div id="resultSha" class="font-mono text-[11px] text-slate-300 bg-slate-950/70 rounded-lg p-2 break-all border border-slate-800"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Android Studio & GitHub Actions Export Card -->
+      <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-white">Android Studio &amp; GitHub Actions</h3>
+          <span class="text-[11px] text-emerald-400">Native File I/O</span>
+        </div>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Export a complete <strong class="text-slate-200">Gradle Android Studio project</strong> (<code class="text-emerald-300">MainActivity.java</code> with <code class="text-cyan-300">onShowFileChooser</code>, <code class="text-cyan-300">DownloadListener</code>, and <code class="text-cyan-300">Android.saveFile</code> bridge for JSON/file import &amp; export) plus a ready-to-push GitHub Actions workflow.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button id="btnExportGradleZip" type="button" class="min-h-[44px] px-3 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-xs transition cursor-pointer">
+            Export Gradle Project (.zip)
+          </button>
+          <select id="ghWorkflowType" class="min-h-[44px] px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs">
+            <option value="debug" selected>Workflow: Debug APK</option>
+            <option value="release">Workflow: Signed Release APK</option>
+            <option value="bundle">Workflow: Signed Play Store .AAB</option>
+          </select>
+        </div>
+        <div class="flex gap-2">
+          <button id="btnPreviewWorkflow" type="button" class="flex-1 min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 cursor-pointer">
+            View build-apk.yml
+          </button>
+          <button id="btnDownloadWorkflow" type="button" class="flex-1 min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 cursor-pointer">
+            Download .yml
+          </button>
+        </div>
+      </section>
+
+      <!-- Play Store Release Kit -->
+      <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-white">Play Store Release Kit</h3>
+          <span class="text-[11px] text-emerald-400">Store Assets</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnDlStoreIcon" type="button" class="min-h-[40px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 cursor-pointer">
+            512×512 Icon PNG
+          </button>
+          <button id="btnDlFeatureGraphic" type="button" class="min-h-[40px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 cursor-pointer">
+            1024×500 Banner PNG
+          </button>
+          <button id="btnDlPrivacy" type="button" class="col-span-2 min-h-[40px] px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 cursor-pointer">
+            Download Privacy Policy Template (.html)
+          </button>
+        </div>
+        <canvas id="featureCanvas" width="1024" height="500" class="hidden"></canvas>
+      </section>
+
+      <!-- Package Contents Inspector -->
+      <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-white">Package Inspector</h3>
+          <span class="text-[11px] text-slate-400">ZipAligned / Protobuf</span>
+        </div>
+        <div id="inspectorEmpty" class="text-xs text-slate-500 py-4 text-center border border-dashed border-slate-800 rounded-xl">
+          Build a package to inspect compiled DEX, Manifest, Resources, and signatures.
+        </div>
+        <div id="inspectorTableWrap" class="hidden max-h-48 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/60">
+          <table class="w-full text-left text-[11px] font-mono">
+            <thead class="bg-slate-900 text-slate-400 sticky top-0">
+              <tr>
+                <th class="px-2.5 py-2">Entry</th>
+                <th class="px-2.5 py-2">Mode</th>
+                <th class="px-2.5 py-2 text-right">Size</th>
+              </tr>
+            </thead>
+            <tbody id="inspectorBody" class="divide-y divide-slate-800/70 text-slate-300"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Live Device Preview Modal -->
+  <div id="previewModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-sm font-semibold text-white">Android Device Preview</span>
+          <button id="btnTogglePreviewOrient" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 cursor-pointer">
+            Rotate (Portrait)
+          </button>
+          <button id="btnRefreshPreview" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 cursor-pointer">
+            Reload
+          </button>
+        </div>
+        <button id="btnClosePreview" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 text-xs text-slate-300 cursor-pointer">Close ✕</button>
+      </div>
+      <div class="flex-1 overflow-auto p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-start bg-slate-950/60">
+        <div class="md:col-span-8 flex justify-center">
+          <div id="deviceFrame" class="w-[320px] h-[600px] rounded-[2rem] border-[8px] border-slate-800 bg-black shadow-2xl overflow-hidden flex flex-col transition-all duration-300">
+            <div id="deviceStatusBar" class="h-6 bg-slate-900 px-4 flex items-center justify-between text-[10px] text-slate-300 font-mono shrink-0">
+              <span>9:41</span>
+              <span class="w-12 h-3 bg-black rounded-full"></span>
+              <span>5G 100%</span>
+            </div>
+            <iframe id="previewFrame" sandbox="allow-scripts allow-forms allow-modals allow-same-origin" class="flex-1 w-full bg-white"></iframe>
+            <div class="h-4 bg-black flex items-center justify-center shrink-0">
+              <span class="w-24 h-1 bg-slate-600 rounded-full"></span>
+            </div>
+          </div>
+        </div>
+        <div class="md:col-span-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-300">Live Console</span>
+            <button id="btnClearConsole" type="button" class="text-[11px] text-slate-400 hover:text-white cursor-pointer">Clear</button>
+          </div>
+          <div id="previewConsole" class="h-64 md:h-[540px] overflow-y-auto rounded-xl bg-slate-950 border border-slate-800 p-2.5 font-mono text-[11px] text-slate-300 space-y-1">
+            <div class="text-slate-500">Console attached...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Workflow YAML Modal -->
+  <div id="workflowModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-white font-mono">.github/workflows/build-apk.yml</h3>
+        <button id="btnCloseWorkflow" type="button" class="text-slate-400 hover:text-white text-sm cursor-pointer">✕</button>
+      </div>
+      <pre id="workflowCode" class="max-h-96 overflow-auto rounded-xl bg-slate-950 border border-slate-800 p-3 font-mono text-xs text-emerald-300"></pre>
+      <div class="flex justify-end gap-2">
+        <button id="btnCopyWorkflow" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs cursor-pointer">Copy YAML</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 py-4 px-4 text-center text-xs text-slate-500">
+    <span id="footerVersion" class="select-none cursor-default">HTML to APK &amp; AAB Studio v3.0</span> · Browser DEX/AAB Compiler · Gradle &amp; GitHub Actions Studio
+  </footer>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-medium text-white shadow-xl"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const enc = new TextEncoder();
+
+  const IDE_DEFAULTS = {
+    'index.html': `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>My Web App</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="card">
+    <h1>Hello Android!</h1>
+    <p id="status">Tap the button to test JS &amp; console logging.</p>
+    <button id="tapBtn">Tap Me (0)</button>
+  </div>
+  <script src="app.js"><\/script>
+</body>
+</html>`,
+    'style.css': `body {
+  font-family: system-ui, -apple-system, sans-serif;
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #0f172a;
+  color: #f8fafc;
+}
+.card {
+  text-align: center;
+  padding: 2rem;
+  border-radius: 1.5rem;
+  background: #1e293b;
+  box-shadow: 0 20px 40px rgba(0,0,0,.4);
+  width: min(88vw, 320px);
+}
+button {
+  margin-top: 1rem;
+  font-size: 1rem;
+  padding: 0.75rem 1.5rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: #10b981;
+  color: #022c22;
+  font-weight: 700;
+  cursor: pointer;
+}`,
+    'app.js': `let count = 0;
+const btn = document.getElementById('tapBtn');
+const status = document.getElementById('status');
+btn?.addEventListener('click', () => {
+  count++;
+  btn.textContent = \`Tap Me (\${count})\`;
+  status.textContent = \`Button tapped \${count} time(s).\`;
+  console.log('Tap count:', count);
+});`
+  };
+
+  function loadIdeState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('html2apk_ide_v3') || 'null');
+      if (saved && typeof saved === 'object') return { ...IDE_DEFAULTS, ...saved };
+    } catch {}
+    return { ...IDE_DEFAULTS };
+  }
+
+  const state = {
+    mode: 'files',
+    ideActive: 'index.html',
+    ideFiles: loadIdeState(),
+    stagedFiles: new Map(),
+    customIconImage: null,
+    keyPair: null,
+    certDer: null,
+    spki: null,
+    serialBytes: null,
+    issuerDer: null,
+    commonName: 'HTML2APK',
+    lastApkBytes: null,
+    lastApkName: 'app.apk',
+    lastAabBytes: null,
+    lastAabName: 'app.aab',
+    lastSha256: '',
+    previewLandscape: false
+  };
+
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.add('hidden'), 2600);
+  }
+
+  function logLine(msg, type = 'info') {
+    const box = $('buildLog');
+    const div = document.createElement('div');
+    const colors = { info: 'text-slate-300', ok: 'text-emerald-400', warn: 'text-amber-300', err: 'text-rose-400' };
+    div.className = colors[type] || 'text-slate-300';
+    const ts = new Date().toTimeString().slice(0, 8);
+    div.textContent = `[${ts}] ${msg}`;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  // Sync status bar color inputs
+  $('statusBarColor').addEventListener('input', () => { $('statusBarHex').value = $('statusBarColor').value; });
+  $('statusBarHex').addEventListener('input', () => {
+    if (/^#[0-9a-fA-F]{6}$/.test($('statusBarHex').value.trim())) $('statusBarColor').value = $('statusBarHex').value.trim();
+  });
+
+  // ============================================================================
+  // ICON, ADAPTIVE MASKS & FEATURE GRAPHIC GENERATORS
+  // ============================================================================
+  function renderIconPreview() {
+    const canvas = $('iconCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, 512, 512);
+    if (state.customIconImage) {
+      ctx.drawImage(state.customIconImage, 0, 0, 512, 512);
+    } else {
+      const bg = $('iconBgColor').value || '#10b981';
+      const glyph = $('iconGlyph').value || '⚡';
+      const grad = ctx.createLinearGradient(0, 0, 512, 512);
+      grad.addColorStop(0, bg);
+      grad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, 512, 512, 96);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 230px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(glyph, 256, 270);
+    }
+    ['maskCircle', 'maskSquircle', 'maskRounded'].forEach(id => {
+      const mc = $(id);
+      if (mc) mc.getContext('2d').drawImage(canvas, 0, 0, 96, 96);
+    });
+  }
+
+  async function getIconPngBytes(size = 192) {
+    renderIconPreview();
+    const tmp = document.createElement('canvas');
+    tmp.width = size;
+    tmp.height = size;
+    tmp.getContext('2d').drawImage($('iconCanvas'), 0, 0, size, size);
+    return new Promise((resolve) => {
+      tmp.toBlob(async (blob) => resolve(new Uint8Array(await blob.arrayBuffer())), 'image/png');
+    });
+  }
+
+  async function getFeatureGraphicBytes(appName) {
+    renderIconPreview();
+    const fc = $('featureCanvas');
+    const ctx = fc.getContext('2d');
+    const bg = $('iconBgColor').value || '#10b981';
+    const grad = ctx.createLinearGradient(0, 0, 1024, 500);
+    grad.addColorStop(0, '#0b1120');
+    grad.addColorStop(0.55, '#0f172a');
+    grad.addColorStop(1, bg);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1024, 500);
+    ctx.drawImage($('iconCanvas'), 96, 130, 240, 240);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 58px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(appName.slice(0, 22), 380, 225);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '500 28px Inter, system-ui, sans-serif';
+    ctx.fillText('Available for Android', 380, 290);
+    return new Promise((resolve) => {
+      fc.toBlob(async (blob) => resolve(new Uint8Array(await blob.arrayBuffer())), 'image/png');
+    });
+  }
+
+  // ============================================================================
+  // BINARY & PROTOBUF UTILITIES
+  // ============================================================================
+  const CRC_TABLE = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    CRC_TABLE[i] = c >>> 0;
+  }
+  function crc32(buf) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function adler32(buf, start = 0) {
+    let a = 1, b = 0;
+    for (let i = start; i < buf.length; i++) {
+      a = (a + buf[i]) % 65521;
+      b = (b + a) % 65521;
+    }
+    return ((b << 16) | a) >>> 0;
+  }
+  async function sha256(bytes) { return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)); }
+  async function sha1(bytes) { return new Uint8Array(await crypto.subtle.digest('SHA-1', bytes)); }
+  function toHex(bytes) { return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join(''); }
+  function toBase64(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  class BinWriter {
+    constructor(initial = 4096) {
+      this.buf = new Uint8Array(initial);
+      this.view = new DataView(this.buf.buffer);
+      this.len = 0;
+    }
+    ensure(extra) {
+      if (this.len + extra <= this.buf.length) return;
+      let next = this.buf.length * 2;
+      while (next < this.len + extra) next *= 2;
+      const nb = new Uint8Array(next);
+      nb.set(this.buf.subarray(0, this.len));
+      this.buf = nb;
+      this.view = new DataView(this.buf.buffer);
+    }
+    u8(v) { this.ensure(1); this.buf[this.len++] = v & 0xFF; }
+    u16(v) { this.ensure(2); this.view.setUint16(this.len, v & 0xFFFF, true); this.len += 2; }
+    u32(v) { this.ensure(4); this.view.setUint32(this.len, v >>> 0, true); this.len += 4; }
+    i32(v) { this.ensure(4); this.view.setInt32(this.len, v | 0, true); this.len += 4; }
+    u64(v) {
+      this.ensure(8);
+      const big = BigInt(v);
+      this.view.setUint32(this.len, Number(big & 0xFFFFFFFFn), true);
+      this.view.setUint32(this.len + 4, Number((big >> 32n) & 0xFFFFFFFFn), true);
+      this.len += 8;
+    }
+    bytes(arr) { this.ensure(arr.length); this.buf.set(arr, this.len); this.len += arr.length; }
+    uleb128(v) {
+      let val = v >>> 0;
+      do { let b = val & 0x7F; val >>>= 7; if (val !== 0) b |= 0x80; this.u8(b); } while (val !== 0);
+    }
+    align(n) { while (this.len % n !== 0) this.u8(0); }
+    patchU32(pos, v) { this.view.setUint32(pos, v >>> 0, true); }
+    toUint8Array() { return this.buf.slice(0, this.len); }
+  }
+
+  function pbVarint(w, v) {
+    let val = BigInt(v) & 0xFFFFFFFFFFFFFFFFn;
+    do { let b = Number(val & 0x7Fn); val >>= 7n; if (val !== 0n) b |= 0x80; w.u8(b); } while (val !== 0n);
+  }
+  function pbFieldVarint(w, field, v) { pbVarint(w, (field << 3) | 0); pbVarint(w, v); }
+  function pbFieldBytes(w, field, b) { pbVarint(w, (field << 3) | 2); pbVarint(w, b.length); w.bytes(b); }
+  function pbFieldStr(w, field, s) { pbFieldBytes(w, field, enc.encode(s)); }
+  function pbBuild(fn) { const w = new BinWriter(512); fn(w); return w.toUint8Array(); }
+
+  // ============================================================================
+  // CONFIG & PERMISSIONS HELPER
+  // ============================================================================
+  function getConfig() {
+    return {
+      appName: $('appName').value.trim() || 'My Web App',
+      packageName: $('packageName').value.trim(),
+      versionName: $('versionName').value.trim() || '1.0.0',
+      versionCode: Math.max(1, parseInt($('versionCode').value, 10) || 1),
+      targetSdk: parseInt($('targetSdk').value, 10) || 35,
+      orientation: $('orientation').value,
+      deepLinkScheme: $('deepLinkScheme').value.trim().toLowerCase().replace(/[^a-z0-9+.-]/g, ''),
+      statusBarColor: $('statusBarColor').value || '#0b1120',
+      noTitle: $('optNoTitle').checked,
+      internet: $('optInternet').checked,
+      cleartext: $('optCleartext').checked,
+      hwAccel: $('optHwAccel').checked,
+      audio: $('optAudio').checked,
+      camera: $('optCamera').checked,
+      location: $('optLocation').checked,
+      notify: $('optNotify').checked,
+      storage: $('optStorage').checked
+    };
+  }
+
+  function getPermissionsList(cfg) {
+    const perms = [];
+    if (cfg.internet) {
+      perms.push('android.permission.INTERNET');
+      perms.push('android.permission.ACCESS_NETWORK_STATE');
+    }
+    if (cfg.audio) {
+      perms.push('android.permission.RECORD_AUDIO');
+      perms.push('android.permission.MODIFY_AUDIO_SETTINGS');
+    }
+    if (cfg.camera) perms.push('android.permission.CAMERA');
+    if (cfg.location) {
+      perms.push('android.permission.ACCESS_FINE_LOCATION');
+      perms.push('android.permission.ACCESS_COARSE_LOCATION');
+    }
+    if (cfg.notify) {
+      perms.push('android.permission.POST_NOTIFICATIONS');
+      perms.push('android.permission.VIBRATE');
+    }
+    if (cfg.storage) {
+      perms.push('android.permission.READ_EXTERNAL_STORAGE');
+      perms.push('android.permission.READ_MEDIA_IMAGES');
+    }
+    return perms;
+  }
+
+  function collectWebEntries() {
+    if (state.mode === 'url') {
+      const startUrl = $('liveUrlInput').value.trim();
+      const fallbackHtml = `<!DOCTYPE html><html><body style="background:#0f172a;color:#e2e8f0;font-family:system-ui;display:grid;place-items:center;height:100vh;margin:0"><p>Loading ${startUrl}...</p></body></html>`;
+      return { startUrl, entries: [{ rel: 'index.html', data: enc.encode(fallbackHtml), forceStore: false }] };
+    }
+    if (state.mode === 'editor') {
+      const entries = Object.entries(state.ideFiles).map(([rel, txt]) => ({
+        rel, data: enc.encode(txt), forceStore: false
+      }));
+      return { startUrl: 'file:///android_asset/www/index.html', entries };
+    }
+    const entries = Array.from(state.stagedFiles.entries()).map(([rel, data]) => ({
+      rel, data, forceStore: /\.(png|jpg|jpeg|webp|mp3|ogg|woff2)$/i.test(rel)
+    }));
+    return { startUrl: 'file:///android_asset/www/index.html', entries };
+  }
+
+  // ============================================================================
+  // DALVIK DEX 035 COMPILER
+  // ============================================================================
+  async function buildDex(packageName, options = {}) {
+    const pkgInternal = 'L' + packageName.replace(/\./g, '/') + '/MainActivity;';
+    const noTitle = options.noTitle !== false;
+    const startUrl = options.startUrl || 'file:///android_asset/www/index.html';
+
+    const rawStrings = new Set([
+      pkgInternal, 'Landroid/app/Activity;', 'Landroid/content/Context;', 'Landroid/os/Bundle;',
+      'Landroid/view/View;', 'Landroid/webkit/WebChromeClient;', 'Landroid/webkit/WebSettings;',
+      'Landroid/webkit/WebView;', 'Landroid/webkit/WebViewClient;', 'Ljava/lang/String;',
+      'V', 'Z', 'I', 'L', '<init>', 'onCreate', 'onBackPressed', 'requestWindowFeature',
+      'getSettings', 'setJavaScriptEnabled', 'setDomStorageEnabled', 'setDatabaseEnabled',
+      'setAllowFileAccess', 'setAllowFileAccessFromFileURLs', 'setAllowUniversalAccessFromFileURLs',
+      'setMixedContentMode', 'setMediaPlaybackRequiresUserGesture', 'setWebContentsDebuggingEnabled',
+      'setWebViewClient', 'setWebChromeClient', 'setContentView', 'loadUrl',
+      'canGoBack', 'goBack', 'webView', startUrl, 'VL', 'VZ', 'VI', 'ZI'
+    ]);
+    const strings = Array.from(rawStrings).sort((a, b) => {
+      const ba = enc.encode(a), bb = enc.encode(b);
+      for (let i = 0; i < Math.min(ba.length, bb.length); i++) if (ba[i] !== bb[i]) return ba[i] - bb[i];
+      return ba.length - bb.length;
+    });
+    const strIdx = (s) => strings.indexOf(s);
+
+    const rawTypes = [
+      'I', 'V', 'Z', 'Landroid/app/Activity;', 'Landroid/content/Context;', 'Landroid/os/Bundle;',
+      'Landroid/view/View;', 'Landroid/webkit/WebChromeClient;', 'Landroid/webkit/WebSettings;',
+      'Landroid/webkit/WebView;', 'Landroid/webkit/WebViewClient;', 'Ljava/lang/String;', pkgInternal
+    ].sort((a, b) => strIdx(a) - strIdx(b));
+    const typeIdx = (t) => rawTypes.indexOf(t);
+
+    const protoDefs = [
+      { shorty: 'V', ret: 'V', params: [] },
+      { shorty: 'VL', ret: 'V', params: ['Landroid/content/Context;'] },
+      { shorty: 'VL', ret: 'V', params: ['Landroid/os/Bundle;'] },
+      { shorty: 'VL', ret: 'V', params: ['Landroid/view/View;'] },
+      { shorty: 'VL', ret: 'V', params: ['Landroid/webkit/WebChromeClient;'] },
+      { shorty: 'VL', ret: 'V', params: ['Landroid/webkit/WebViewClient;'] },
+      { shorty: 'VL', ret: 'V', params: ['Ljava/lang/String;'] },
+      { shorty: 'VZ', ret: 'V', params: ['Z'] },
+      { shorty: 'VI', ret: 'V', params: ['I'] },
+      { shorty: 'Z', ret: 'Z', params: [] },
+      { shorty: 'ZI', ret: 'Z', params: ['I'] },
+      { shorty: 'L', ret: 'Landroid/webkit/WebSettings;', params: [] }
+    ].sort((a, b) => {
+      const r = typeIdx(a.ret) - typeIdx(b.ret);
+      if (r !== 0) return r;
+      for (let i = 0; i < Math.min(a.params.length, b.params.length); i++) {
+        const p = typeIdx(a.params[i]) - typeIdx(b.params[i]);
+        if (p !== 0) return p;
+      }
+      return a.params.length - b.params.length;
+    });
+    const protoIdx = (ret, params) => protoDefs.findIndex(p => p.ret === ret && p.params.length === params.length && p.params.every((x, i) => x === params[i]));
+
+    const fieldDefs = [{ cls: pkgInternal, type: 'Landroid/webkit/WebView;', name: 'webView' }];
+    const fieldIdx = (cls, name) => fieldDefs.findIndex(f => f.cls === cls && f.name === name);
+
+    const methodDefs = [
+      { cls: 'Landroid/app/Activity;', name: '<init>', ret: 'V', params: [] },
+      { cls: 'Landroid/app/Activity;', name: 'onCreate', ret: 'V', params: ['Landroid/os/Bundle;'] },
+      { cls: 'Landroid/app/Activity;', name: 'onBackPressed', ret: 'V', params: [] },
+      { cls: 'Landroid/app/Activity;', name: 'requestWindowFeature', ret: 'Z', params: ['I'] },
+      { cls: 'Landroid/app/Activity;', name: 'setContentView', ret: 'V', params: ['Landroid/view/View;'] },
+      { cls: 'Landroid/webkit/WebChromeClient;', name: '<init>', ret: 'V', params: [] },
+      { cls: 'Landroid/webkit/WebSettings;', name: 'setJavaScriptEnabled', ret: 'V', params: ['Z'] },
+      { cls: 'Landroid/webkit/WebSettings;', name: 'setDomStorageEnabled', ret: 'V', params: ['Z'] },
+      { cls: 'Landroid/webkit/WebSettings;', name: 'setDatabaseEnabled', ret: 'V', params: ['Z'] },
+      { cls: 'Landroid/webkit/WebSettings;', name: 'setAllowFileAccess', ret: 'V', params: ['Z'] },
+      { cls: 'Landroid/webkit/WebSettings;', name: 'setAllowFileAccessFromFileURLs', ret: 'V', params: ['Z'] },
+      { cls: 'Landroid/webkit/WebSettings;', name: 'setAllowUniversalAccessFromFileURLs', ret: 'V', params: ['Z'] },
+      { cls: 'Landroid/webkit/WebSettings;', name: 'setMixedContentMode', ret: 'V', params: ['I'] },
+      { cls: 'Landroid/webkit/WebSettings;', name: 'setMediaPlaybackRequiresUserGesture', ret: 'V', params: ['Z'] },
+      { cls: 'Landroid/webkit/WebView;', name: '<init>', ret: 'V', params: ['Landroid/content/Context;'] },
+      { cls: 'Landroid/webkit/WebView;', name: 'getSettings', ret: 'Landroid/webkit/WebSettings;', params: [] },
+      { cls: 'Landroid/webkit/WebView;', name: 'setWebContentsDebuggingEnabled', ret: 'V', params: ['Z'] },
+      { cls: 'Landroid/webkit/WebView;', name: 'setWebViewClient', ret: 'V', params: ['Landroid/webkit/WebViewClient;'] },
+      { cls: 'Landroid/webkit/WebView;', name: 'setWebChromeClient', ret: 'V', params: ['Landroid/webkit/WebChromeClient;'] },
+      { cls: 'Landroid/webkit/WebView;', name: 'loadUrl', ret: 'V', params: ['Ljava/lang/String;'] },
+      { cls: 'Landroid/webkit/WebView;', name: 'canGoBack', ret: 'Z', params: [] },
+      { cls: 'Landroid/webkit/WebView;', name: 'goBack', ret: 'V', params: [] },
+      { cls: 'Landroid/webkit/WebViewClient;', name: '<init>', ret: 'V', params: [] },
+      { cls: pkgInternal, name: '<init>', ret: 'V', params: [] },
+      { cls: pkgInternal, name: 'onCreate', ret: 'V', params: ['Landroid/os/Bundle;'] },
+      { cls: pkgInternal, name: 'onBackPressed', ret: 'V', params: [] }
+    ].sort((a, b) => {
+      const c = typeIdx(a.cls) - typeIdx(b.cls);
+      if (c !== 0) return c;
+      const n = strIdx(a.name) - strIdx(b.name);
+      if (n !== 0) return n;
+      return protoIdx(a.ret, a.params) - protoIdx(b.ret, b.params);
+    });
+    const methodIdx = (cls, name, ret, params) => methodDefs.findIndex(m => m.cls === cls && m.name === name && m.ret === ret && m.params.length === params.length && m.params.every((x, i) => x === params[i]));
+
+    const initInsns = [0x1070, methodIdx('Landroid/app/Activity;', '<init>', 'V', []), 0x0000, 0x000e];
+    const onCreateInsns = [0x206f, methodIdx('Landroid/app/Activity;', 'onCreate', 'V', ['Landroid/os/Bundle;']), 0x0043];
+    if (noTitle) {
+      onCreateInsns.push(0x1012, 0x206e, methodIdx('Landroid/app/Activity;', 'requestWindowFeature', 'Z', ['I']), 0x0003);
+    }
+    onCreateInsns.push(
+      0x1112,
+      0x1071, methodIdx('Landroid/webkit/WebView;', 'setWebContentsDebuggingEnabled', 'V', ['Z']), 0x0001,
+      0x0022, typeIdx('Landroid/webkit/WebView;'),
+      0x2070, methodIdx('Landroid/webkit/WebView;', '<init>', 'V', ['Landroid/content/Context;']), 0x0030,
+      0x305b, fieldIdx(pkgInternal, 'webView'),
+      0x106e, methodIdx('Landroid/webkit/WebView;', 'getSettings', 'Landroid/webkit/WebSettings;', []), 0x0000,
+      0x000c,
+      0x206e, methodIdx('Landroid/webkit/WebSettings;', 'setJavaScriptEnabled', 'V', ['Z']), 0x0010,
+      0x206e, methodIdx('Landroid/webkit/WebSettings;', 'setDomStorageEnabled', 'V', ['Z']), 0x0010,
+      0x206e, methodIdx('Landroid/webkit/WebSettings;', 'setDatabaseEnabled', 'V', ['Z']), 0x0010,
+      0x206e, methodIdx('Landroid/webkit/WebSettings;', 'setAllowFileAccess', 'V', ['Z']), 0x0010,
+      0x206e, methodIdx('Landroid/webkit/WebSettings;', 'setAllowFileAccessFromFileURLs', 'V', ['Z']), 0x0010,
+      0x206e, methodIdx('Landroid/webkit/WebSettings;', 'setAllowUniversalAccessFromFileURLs', 'V', ['Z']), 0x0010,
+      0x0112,
+      0x206e, methodIdx('Landroid/webkit/WebSettings;', 'setMixedContentMode', 'V', ['I']), 0x0010,
+      0x206e, methodIdx('Landroid/webkit/WebSettings;', 'setMediaPlaybackRequiresUserGesture', 'V', ['Z']), 0x0010,
+      0x3054, fieldIdx(pkgInternal, 'webView'),
+      0x0222, typeIdx('Landroid/webkit/WebViewClient;'),
+      0x1070, methodIdx('Landroid/webkit/WebViewClient;', '<init>', 'V', []), 0x0002,
+      0x206e, methodIdx('Landroid/webkit/WebView;', 'setWebViewClient', 'V', ['Landroid/webkit/WebViewClient;']), 0x0020,
+      0x0222, typeIdx('Landroid/webkit/WebChromeClient;'),
+      0x1070, methodIdx('Landroid/webkit/WebChromeClient;', '<init>', 'V', []), 0x0002,
+      0x206e, methodIdx('Landroid/webkit/WebView;', 'setWebChromeClient', 'V', ['Landroid/webkit/WebChromeClient;']), 0x0020,
+      0x206e, methodIdx('Landroid/app/Activity;', 'setContentView', 'V', ['Landroid/view/View;']), 0x0003,
+      0x021a, strIdx(startUrl),
+      0x206e, methodIdx('Landroid/webkit/WebView;', 'loadUrl', 'V', ['Ljava/lang/String;']), 0x0020,
+      0x000e
+    );
+    const onBackInsns = [
+      0x2054, fieldIdx(pkgInternal, 'webView'),
+      0x0038, 0x000c,
+      0x106e, methodIdx('Landroid/webkit/WebView;', 'canGoBack', 'Z', []), 0x0000,
+      0x010a, 0x0138, 0x0006,
+      0x106e, methodIdx('Landroid/webkit/WebView;', 'goBack', 'V', []), 0x0000,
+      0x000e,
+      0x106f, methodIdx('Landroid/app/Activity;', 'onBackPressed', 'V', []), 0x0002,
+      0x000e
+    ];
+
+    const w = new BinWriter(8192);
+    for (let i = 0; i < 112; i++) w.u8(0);
+    const stringIdsOff = w.len; for (let i = 0; i < strings.length; i++) w.u32(0);
+    const typeIdsOff = w.len; for (const t of rawTypes) w.u32(strIdx(t));
+    const protoIdsOff = w.len;
+    const protoParamPatchPositions = [];
+    for (const p of protoDefs) {
+      w.u32(strIdx(p.shorty)); w.u32(typeIdx(p.ret));
+      protoParamPatchPositions.push({ pos: w.len, params: p.params }); w.u32(0);
+    }
+    const fieldIdsOff = w.len;
+    for (const f of fieldDefs) { w.u16(typeIdx(f.cls)); w.u16(typeIdx(f.type)); w.u32(strIdx(f.name)); }
+    const methodIdsOff = w.len;
+    for (const m of methodDefs) { w.u16(typeIdx(m.cls)); w.u16(protoIdx(m.ret, m.params)); w.u32(strIdx(m.name)); }
+    const classDefsOff = w.len;
+    w.u32(typeIdx(pkgInternal)); w.u32(0x0001); w.u32(typeIdx('Landroid/app/Activity;'));
+    w.u32(0); w.u32(0xFFFFFFFF); w.u32(0);
+    const classDataOffPos = w.len; w.u32(0); w.u32(0);
+
+    const dataOff = w.len;
+    const typeListMap = new Map();
+    let typeListCount = 0;
+    for (const entry of protoParamPatchPositions) {
+      if (entry.params.length === 0) continue;
+      const key = entry.params.join(',');
+      if (!typeListMap.has(key)) {
+        w.align(4);
+        const off = w.len; w.u32(entry.params.length);
+        for (const p of entry.params) w.u16(typeIdx(p));
+        typeListMap.set(key, off); typeListCount++;
+      }
+      w.patchU32(entry.pos, typeListMap.get(key));
+    }
+
+    function writeCodeItem(regs, ins, outs, insns) {
+      w.align(4);
+      const off = w.len;
+      w.u16(regs); w.u16(ins); w.u16(outs); w.u16(0); w.u32(0); w.u32(insns.length);
+      for (const c of insns) w.u16(c);
+      return off;
+    }
+    const codeOffs = {
+      init: writeCodeItem(1, 1, 1, initInsns),
+      onCreate: writeCodeItem(5, 2, 2, onCreateInsns),
+      onBackPressed: writeCodeItem(3, 1, 1, onBackInsns)
+    };
+    const stringDataOff = w.len;
+    strings.forEach((s, i) => {
+      w.patchU32(stringIdsOff + i * 4, w.len);
+      const utf8 = enc.encode(s); w.uleb128(s.length); w.bytes(utf8); w.u8(0);
+    });
+    const classDataOff = w.len;
+    w.patchU32(classDataOffPos, classDataOff);
+    w.uleb128(0); w.uleb128(1); w.uleb128(1); w.uleb128(2);
+    w.uleb128(fieldIdx(pkgInternal, 'webView')); w.uleb128(0x0002);
+    w.uleb128(methodIdx(pkgInternal, '<init>', 'V', [])); w.uleb128(0x10001); w.uleb128(codeOffs.init);
+
+    const virtuals = [
+      { idx: methodIdx(pkgInternal, 'onCreate', 'V', ['Landroid/os/Bundle;']), code: codeOffs.onCreate },
+      { idx: methodIdx(pkgInternal, 'onBackPressed', 'V', []), code: codeOffs.onBackPressed }
+    ].sort((a, b) => a.idx - b.idx);
+    let prevIdx = 0;
+    for (const vm of virtuals) {
+      w.uleb128(vm.idx - prevIdx); prevIdx = vm.idx;
+      w.uleb128(0x0001); w.uleb128(vm.code);
+    }
+
+    w.align(4);
+    const mapOff = w.len;
+    const mapItems = [
+      [0x0000, 1, 0], [0x0001, strings.length, stringIdsOff], [0x0002, rawTypes.length, typeIdsOff],
+      [0x0003, protoDefs.length, protoIdsOff], [0x0004, fieldDefs.length, fieldIdsOff],
+      [0x0005, methodDefs.length, methodIdsOff], [0x0006, 1, classDefsOff]
+    ];
+    if (typeListCount > 0) mapItems.push([0x1001, typeListCount, Math.min(...Array.from(typeListMap.values()))]);
+    mapItems.push([0x2001, 3, codeOffs.init], [0x2002, strings.length, stringDataOff], [0x2000, 1, classDataOff], [0x1000, 1, mapOff]);
+    w.u32(mapItems.length);
+    for (const [t, sz, off] of mapItems) { w.u16(t); w.u16(0); w.u32(sz); w.u32(off); }
+
+    const fileSize = w.len;
+    const out = w.toUint8Array();
+    const dv = new DataView(out.buffer);
+    out.set([0x64, 0x65, 0x78, 0x0a, 0x30, 0x33, 0x35, 0x00], 0);
+    dv.setUint32(32, fileSize, true); dv.setUint32(36, 0x70, true); dv.setUint32(40, 0x12345678, true); dv.setUint32(52, mapOff, true);
+    dv.setUint32(56, strings.length, true); dv.setUint32(60, stringIdsOff, true);
+    dv.setUint32(64, rawTypes.length, true); dv.setUint32(68, typeIdsOff, true);
+    dv.setUint32(72, protoDefs.length, true); dv.setUint32(76, protoIdsOff, true);
+    dv.setUint32(80, fieldDefs.length, true); dv.setUint32(84, fieldIdsOff, true);
+    dv.setUint32(88, methodDefs.length, true); dv.setUint32(92, methodIdsOff, true);
+    dv.setUint32(96, 1, true); dv.setUint32(100, classDefsOff, true);
+    dv.setUint32(104, fileSize - dataOff, true); dv.setUint32(108, dataOff, true);
+    out.set(await sha1(out.subarray(32)), 12);
+    dv.setUint32(8, adler32(out, 12), true);
+    return out;
+  }
+
+  // ============================================================================
+  // AXML & ARSC (FOR .APK)
+  // ============================================================================
+  function writeStringPool(strings) {
+    const w = new BinWriter(1024);
+    w.u16(0x0001); w.u16(28);
+    const sizePos = w.len; w.u32(0);
+    w.u32(strings.length); w.u32(0); w.u32(0);
+    const stringsStart = 28 + strings.length * 4;
+    w.u32(stringsStart); w.u32(0);
+    const offsetsPos = w.len;
+    for (let i = 0; i < strings.length; i++) w.u32(0);
+    for (let i = 0; i < strings.length; i++) {
+      w.patchU32(offsetsPos + i * 4, w.len - stringsStart);
+      const s = strings[i]; w.u16(s.length);
+      for (let j = 0; j < s.length; j++) w.u16(s.charCodeAt(j));
+      w.u16(0);
+    }
+    w.align(4); w.patchU32(sizePos, w.len);
+    return w.toUint8Array();
+  }
+
+  function buildArsc(packageName, appName) {
+    const globalPool = writeStringPool(['res/mipmap-xxhdpi-v4/ic_launcher.png', appName]);
+    const typePool = writeStringPool(['mipmap', 'string']);
+    const keyPool = writeStringPool(['ic_launcher', 'app_name']);
+    const pkgW = new BinWriter(2048);
+    pkgW.u16(0x0200); pkgW.u16(288);
+    const pkgSizePos = pkgW.len; pkgW.u32(0);
+    pkgW.u32(0x7F);
+    for (let i = 0; i < 128; i++) pkgW.u16(i < packageName.length ? packageName.charCodeAt(i) : 0);
+    pkgW.u32(288); pkgW.u32(2);
+    const keyStringsPos = pkgW.len; pkgW.u32(0);
+    pkgW.u32(2); pkgW.u32(0);
+    pkgW.bytes(typePool);
+    pkgW.patchU32(keyStringsPos, pkgW.len);
+    pkgW.bytes(keyPool);
+
+    function writeType(typeId, keyIdx, strIdx) {
+      pkgW.u16(0x0202); pkgW.u16(16); pkgW.u32(20);
+      pkgW.u8(typeId); pkgW.u8(0); pkgW.u16(0); pkgW.u32(1); pkgW.u32(0);
+      const tStart = pkgW.len;
+      pkgW.u16(0x0201); pkgW.u16(84);
+      const tSizePos = pkgW.len; pkgW.u32(0);
+      pkgW.u8(typeId); pkgW.u8(0); pkgW.u16(0); pkgW.u32(1); pkgW.u32(88);
+      pkgW.u32(64); for (let i = 0; i < 60; i++) pkgW.u8(0);
+      pkgW.u32(0);
+      pkgW.u16(8); pkgW.u16(0); pkgW.u32(keyIdx);
+      pkgW.u16(8); pkgW.u8(0); pkgW.u8(0x03); pkgW.u32(strIdx);
+      pkgW.patchU32(tSizePos, pkgW.len - tStart);
+    }
+    writeType(1, 0, 0); writeType(2, 1, 1);
+    pkgW.patchU32(pkgSizePos, pkgW.len);
+    const pkgBytes = pkgW.toUint8Array();
+    const w = new BinWriter(4096);
+    w.u16(0x0002); w.u16(12);
+    const totalPos = w.len; w.u32(0); w.u32(1);
+    w.bytes(globalPool); w.bytes(pkgBytes);
+    w.patchU32(totalPos, w.len);
+    return w.toUint8Array();
+  }
+
+  function buildManifestAxml(cfg) {
+    const ANDROID_NS = 'http://schemas.android.com/apk/res/android';
+    const attrIds = [
+      ['label', 0x01010001], ['icon', 0x01010002], ['name', 0x01010003],
+      ['exported', 0x01010010], ['screenOrientation', 0x0101001e], ['configChanges', 0x0101001f],
+      ['scheme', 0x01010027], ['minSdkVersion', 0x0101020c], ['versionCode', 0x0101021b],
+      ['versionName', 0x0101021c], ['targetSdkVersion', 0x01010270],
+      ['hardwareAccelerated', 0x010102d3], ['usesCleartextTraffic', 0x010104ec]
+    ];
+    const perms = getPermissionsList(cfg);
+    const strings = attrIds.map(a => a[0]);
+    const addStr = (s) => { let i = strings.indexOf(s); if (i === -1) { i = strings.length; strings.push(s); } return i; };
+    const nsPrefix = addStr('android'), nsUri = addStr(ANDROID_NS);
+    ['manifest', 'uses-sdk', 'uses-permission', 'application', 'activity', 'intent-filter', 'action', 'category', 'data', 'package',
+      cfg.packageName, cfg.versionName, ...perms, cfg.packageName + '.MainActivity',
+      'android.intent.action.MAIN', 'android.intent.category.LAUNCHER',
+      'android.intent.action.VIEW', 'android.intent.category.DEFAULT', 'android.intent.category.BROWSABLE'].forEach(addStr);
+    if (cfg.deepLinkScheme) addStr(cfg.deepLinkScheme);
+
+    const body = new BinWriter(4096);
+    body.u16(0x0100); body.u16(16); body.u32(24); body.u32(1); body.i32(-1); body.u32(nsPrefix); body.u32(nsUri);
+
+    function startTag(name, attrs) {
+      const start = body.len;
+      body.u16(0x0102); body.u16(16); const szPos = body.len; body.u32(0);
+      body.u32(1); body.i32(-1); body.i32(-1); body.u32(addStr(name));
+      body.u16(20); body.u16(20); body.u16(attrs.length); body.u16(0); body.u16(0); body.u16(0);
+      for (const a of attrs) {
+        body.i32(a.ns ? nsUri : -1); body.u32(addStr(a.name));
+        body.i32(a.type === 0x03 ? addStr(a.val) : -1);
+        body.u16(8); body.u8(0); body.u8(a.type);
+        body.u32(a.type === 0x03 ? addStr(a.val) : (a.val >>> 0));
+      }
+      body.patchU32(szPos, body.len - start);
+    }
+    function endTag(name) { body.u16(0x0103); body.u16(16); body.u32(24); body.u32(1); body.i32(-1); body.i32(-1); body.u32(addStr(name)); }
+
+    startTag('manifest', [
+      { ns: true, name: 'versionCode', type: 0x10, val: cfg.versionCode },
+      { ns: true, name: 'versionName', type: 0x03, val: cfg.versionName },
+      { ns: false, name: 'package', type: 0x03, val: cfg.packageName }
+    ]);
+    startTag('uses-sdk', [{ ns: true, name: 'minSdkVersion', type: 0x10, val: 24 }, { ns: true, name: 'targetSdkVersion', type: 0x10, val: cfg.targetSdk }]);
+    endTag('uses-sdk');
+    for (const p of perms) {
+      startTag('uses-permission', [{ ns: true, name: 'name', type: 0x03, val: p }]);
+      endTag('uses-permission');
+    }
+    startTag('application', [
+      { ns: true, name: 'label', type: 0x01, val: 0x7F020000 },
+      { ns: true, name: 'icon', type: 0x01, val: 0x7F010000 },
+      { ns: true, name: 'hardwareAccelerated', type: 0x12, val: cfg.hwAccel ? 0xFFFFFFFF : 0 },
+      { ns: true, name: 'usesCleartextTraffic', type: 0x12, val: cfg.cleartext ? 0xFFFFFFFF : 0 }
+    ]);
+    const orientVal = cfg.orientation === 'portrait' ? 1 : (cfg.orientation === 'landscape' ? 0 : -1);
+    const actAttrs = [
+      { ns: true, name: 'name', type: 0x03, val: cfg.packageName + '.MainActivity' },
+      { ns: true, name: 'exported', type: 0x12, val: 0xFFFFFFFF },
+      { ns: true, name: 'configChanges', type: 0x11, val: 0x0DA0 }
+    ];
+    if (orientVal !== -1) actAttrs.push({ ns: true, name: 'screenOrientation', type: 0x10, val: orientVal });
+    startTag('activity', actAttrs);
+    startTag('intent-filter', []);
+    startTag('action', [{ ns: true, name: 'name', type: 0x03, val: 'android.intent.action.MAIN' }]); endTag('action');
+    startTag('category', [{ ns: true, name: 'name', type: 0x03, val: 'android.intent.category.LAUNCHER' }]); endTag('category');
+    endTag('intent-filter');
+    if (cfg.deepLinkScheme) {
+      startTag('intent-filter', []);
+      startTag('action', [{ ns: true, name: 'name', type: 0x03, val: 'android.intent.action.VIEW' }]); endTag('action');
+      startTag('category', [{ ns: true, name: 'name', type: 0x03, val: 'android.intent.category.DEFAULT' }]); endTag('category');
+      startTag('category', [{ ns: true, name: 'name', type: 0x03, val: 'android.intent.category.BROWSABLE' }]); endTag('category');
+      startTag('data', [{ ns: true, name: 'scheme', type: 0x03, val: cfg.deepLinkScheme }]); endTag('data');
+      endTag('intent-filter');
+    }
+    endTag('activity'); endTag('application'); endTag('manifest');
+    body.u16(0x0101); body.u16(16); body.u32(24); body.u32(1); body.i32(-1); body.u32(nsPrefix); body.u32(nsUri);
+
+    const pool = writeStringPool(strings);
+    const resMap = new BinWriter(128);
+    resMap.u16(0x0180); resMap.u16(8); resMap.u32(8 + attrIds.length * 4);
+    for (const [, id] of attrIds) resMap.u32(id);
+
+    const w = new BinWriter(4096);
+    w.u16(0x0003); w.u16(8); const totalPos = w.len; w.u32(0);
+    w.bytes(pool); w.bytes(resMap.toUint8Array()); w.bytes(body.toUint8Array());
+    w.patchU32(totalPos, w.len);
+    return w.toUint8Array();
+  }
+
+  // ============================================================================
+  // PROTOBUF AAB BUILDERS
+  // ============================================================================
+  function buildBundleConfigPb() {
+    return pbBuild((w) => {
+      const bt = pbBuild((bw) => pbFieldStr(bw, 2, '1.15.6'));
+      pbFieldBytes(w, 1, bt);
+    });
+  }
+
+  function buildResourcesPb(packageName, appName) {
+    const fileRef = pbBuild((w) => pbFieldBytes(w, 1, pbBuild((iw) => pbFieldBytes(iw, 1, pbBuild((fw) => pbFieldStr(fw, 1, 'res/mipmap-xxhdpi-v4/ic_launcher.png'))))));
+    const strVal = pbBuild((w) => pbFieldBytes(w, 1, pbBuild((iw) => pbFieldBytes(iw, 2, pbBuild((sw) => pbFieldStr(sw, 1, appName))))));
+    function makeEntry(id, name, valBytes) {
+      return pbBuild((w) => {
+        pbFieldBytes(w, 1, pbBuild((ew) => pbFieldVarint(ew, 1, id)));
+        pbFieldStr(w, 2, name);
+        pbFieldBytes(w, 5, pbBuild((cv) => { pbFieldBytes(cv, 1, new Uint8Array(0)); pbFieldBytes(cv, 2, valBytes); }));
+      });
+    }
+    function makeType(id, name, entryBytes) {
+      return pbBuild((w) => {
+        pbFieldBytes(w, 1, pbBuild((tw) => pbFieldVarint(tw, 1, id)));
+        pbFieldStr(w, 2, name);
+        pbFieldBytes(w, 3, entryBytes);
+      });
+    }
+    const pkg = pbBuild((w) => {
+      pbFieldBytes(w, 1, pbBuild((pw) => pbFieldVarint(pw, 1, 0x7F)));
+      pbFieldStr(w, 2, packageName);
+      pbFieldBytes(w, 3, makeType(1, 'mipmap', makeEntry(0, 'ic_launcher', fileRef)));
+      pbFieldBytes(w, 3, makeType(2, 'string', makeEntry(0, 'app_name', strVal)));
+    });
+    return pbBuild((w) => pbFieldBytes(w, 2, pkg));
+  }
+
+  function buildManifestProto(cfg) {
+    const ANDROID_NS = 'http://schemas.android.com/apk/res/android';
+    const perms = getPermissionsList(cfg);
+    const attr = (ns, name, value, resId, itemBytes) => pbBuild((w) => {
+      if (ns) pbFieldStr(w, 1, ns);
+      pbFieldStr(w, 2, name);
+      pbFieldStr(w, 3, String(value));
+      if (resId) pbFieldVarint(w, 5, resId);
+      if (itemBytes) pbFieldBytes(w, 6, itemBytes);
+    });
+    const itemRef = (id) => pbBuild((w) => pbFieldBytes(w, 1, pbBuild((rw) => pbFieldVarint(rw, 1, id))));
+    const itemStr = (s) => pbBuild((w) => pbFieldBytes(w, 2, pbBuild((sw) => pbFieldStr(sw, 1, s))));
+    const itemInt = (n) => pbBuild((w) => pbFieldBytes(w, 7, pbBuild((pw) => pbFieldVarint(pw, 12, n))));
+    const itemHex = (n) => pbBuild((w) => pbFieldBytes(w, 7, pbBuild((pw) => pbFieldVarint(pw, 13, n))));
+    const itemBool = (b) => pbBuild((w) => pbFieldBytes(w, 7, pbBuild((pw) => pbFieldVarint(pw, 14, b ? 1 : 0))));
+    const elem = (name, attrs, children = [], nsDecls = []) => pbBuild((nw) => {
+      pbFieldBytes(nw, 1, pbBuild((ew) => {
+        for (const [p, u] of nsDecls) pbFieldBytes(ew, 1, pbBuild((dw) => { pbFieldStr(dw, 1, p); pbFieldStr(dw, 2, u); }));
+        pbFieldStr(ew, 3, name);
+        for (const a of attrs) pbFieldBytes(ew, 4, a);
+        for (const c of children) pbFieldBytes(ew, 5, c);
+      }));
+    });
+    const actChildren = [
+      elem('intent-filter', [], [
+        elem('action', [attr(ANDROID_NS, 'name', 'android.intent.action.MAIN', 0x01010003, itemStr('android.intent.action.MAIN'))]),
+        elem('category', [attr(ANDROID_NS, 'name', 'android.intent.category.LAUNCHER', 0x01010003, itemStr('android.intent.category.LAUNCHER'))])
+      ])
+    ];
+    if (cfg.deepLinkScheme) {
+      actChildren.push(elem('intent-filter', [], [
+        elem('action', [attr(ANDROID_NS, 'name', 'android.intent.action.VIEW', 0x01010003, itemStr('android.intent.action.VIEW'))]),
+        elem('category', [attr(ANDROID_NS, 'name', 'android.intent.category.DEFAULT', 0x01010003, itemStr('android.intent.category.DEFAULT'))]),
+        elem('category', [attr(ANDROID_NS, 'name', 'android.intent.category.BROWSABLE', 0x01010003, itemStr('android.intent.category.BROWSABLE'))]),
+        elem('data', [attr(ANDROID_NS, 'scheme', cfg.deepLinkScheme, 0x01010027, itemStr(cfg.deepLinkScheme))])
+      ]));
+    }
+    const actAttrs = [
+      attr(ANDROID_NS, 'name', cfg.packageName + '.MainActivity', 0x01010003, itemStr(cfg.packageName + '.MainActivity')),
+      attr(ANDROID_NS, 'exported', 'true', 0x01010010, itemBool(true)),
+      attr(ANDROID_NS, 'configChanges', '0x0da0', 0x0101001f, itemHex(0x0DA0))
+    ];
+    if (cfg.orientation === 'portrait') actAttrs.push(attr(ANDROID_NS, 'screenOrientation', '1', 0x0101001e, itemInt(1)));
+    else if (cfg.orientation === 'landscape') actAttrs.push(attr(ANDROID_NS, 'screenOrientation', '0', 0x0101001e, itemInt(0)));
+
+    const appNode = elem('application', [
+      attr(ANDROID_NS, 'label', '@string/app_name', 0x01010001, itemRef(0x7F020000)),
+      attr(ANDROID_NS, 'icon', '@mipmap/ic_launcher', 0x01010002, itemRef(0x7F010000)),
+      attr(ANDROID_NS, 'hardwareAccelerated', String(cfg.hwAccel), 0x010102d3, itemBool(cfg.hwAccel)),
+      attr(ANDROID_NS, 'usesCleartextTraffic', String(cfg.cleartext), 0x010104ec, itemBool(cfg.cleartext))
+    ], [elem('activity', actAttrs, actChildren)]);
+
+    const manifestChildren = [
+      elem('uses-sdk', [
+        attr(ANDROID_NS, 'minSdkVersion', '24', 0x0101020c, itemInt(24)),
+        attr(ANDROID_NS, 'targetSdkVersion', String(cfg.targetSdk), 0x01010270, itemInt(cfg.targetSdk))
+      ])
+    ];
+    for (const p of perms) manifestChildren.push(elem('uses-permission', [attr(ANDROID_NS, 'name', p, 0x01010003, itemStr(p))]));
+    manifestChildren.push(appNode);
+
+    return elem('manifest', [
+      attr(ANDROID_NS, 'versionCode', String(cfg.versionCode), 0x0101021b, itemInt(cfg.versionCode)),
+      attr(ANDROID_NS, 'versionName', cfg.versionName, 0x0101021c, itemStr(cfg.versionName)),
+      attr(null, 'package', cfg.packageName, 0, itemStr(cfg.packageName))
+    ], manifestChildren, [['android', ANDROID_NS]]);
+  }
+
+  // ============================================================================
+  // X.509 CERT + PKCS#7 + APK SIG V2 + ZIP BUILDER
+  // ============================================================================
+  function derLen(len) {
+    if (len < 128) return [len];
+    const b = []; let n = len;
+    while (n > 0) { b.unshift(n & 0xFF); n >>= 8; }
+    return [0x80 | b.length, ...b];
+  }
+  function derTag(tag, content) { return new Uint8Array([tag, ...derLen(content.length), ...content]); }
+  function derSeq(...items) {
+    const out = new Uint8Array(items.reduce((a, b) => a + b.length, 0));
+    let p = 0; for (const it of items) { out.set(it, p); p += it.length; }
+    return derTag(0x30, out);
+  }
+  function derSet(...items) {
+    const out = new Uint8Array(items.reduce((a, b) => a + b.length, 0));
+    let p = 0; for (const it of items) { out.set(it, p); p += it.length; }
+    return derTag(0x31, out);
+  }
+  function derInt(bytes) {
+    let b = bytes instanceof Uint8Array ? bytes : new Uint8Array([bytes]);
+    if (b[0] & 0x80) { const nb = new Uint8Array(b.length + 1); nb[0] = 0; nb.set(b, 1); b = nb; }
+    return derTag(0x02, b);
+  }
+  function derOid(oidBytes) { return derTag(0x06, new Uint8Array(oidBytes)); }
+  function derUtf8(str) { return derTag(0x0C, enc.encode(str)); }
+  function derOctet(bytes) { return derTag(0x04, bytes); }
+  function derUtcTime(date) {
+    const p = (n) => String(n).padStart(2, '0');
+    return derTag(0x17, enc.encode(p(date.getUTCFullYear() % 100) + p(date.getUTCMonth() + 1) + p(date.getUTCDate()) + p(date.getUTCHours()) + p(date.getUTCMinutes()) + p(date.getUTCSeconds()) + 'Z'));
+  }
+  function derBitString(bytes) { const out = new Uint8Array(bytes.length + 1); out[0] = 0; out.set(bytes, 1); return derTag(0x03, out); }
+
+  async function ensureSigningKey(commonName = 'HTML2APK') {
+    if (!state.keyPair) {
+      state.keyPair = await crypto.subtle.generateKey(
+        { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+        true, ['sign', 'verify']
+      );
+    }
+    state.commonName = commonName;
+    const spki = new Uint8Array(await crypto.subtle.exportKey('spki', state.keyPair.publicKey));
+    const sha256Rsa = derSeq(derOid([0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x0B]), new Uint8Array([0x05, 0x00]));
+    const name = derSeq(derSet(derSeq(derOid([0x55, 0x04, 0x03]), derUtf8(commonName))));
+    const now = new Date();
+    const later = new Date(now.getTime() + 20 * 365 * 24 * 3600 * 1000);
+    if (!state.serialBytes) {
+      state.serialBytes = new Uint8Array(8);
+      crypto.getRandomValues(state.serialBytes);
+      state.serialBytes[0] = (state.serialBytes[0] & 0x7F) | 0x01;
+    }
+    const tbs = derSeq(derTag(0xA0, derInt(2)), derInt(state.serialBytes), sha256Rsa, name, derSeq(derUtcTime(now), derUtcTime(later)), name, spki);
+    const sig = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', state.keyPair.privateKey, tbs));
+    state.certDer = derSeq(tbs, sha256Rsa, derBitString(sig));
+    state.spki = spki;
+    state.issuerDer = name;
+  }
+
+  async function buildPkcs7SignedData(sfBytes) {
+    const sha256Alg = derSeq(derOid([0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01]), new Uint8Array([0x05, 0x00]));
+    const rsaAlg = derSeq(derOid([0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x01]), new Uint8Array([0x05, 0x00]));
+    const sig = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', state.keyPair.privateKey, sfBytes));
+    const signerInfo = derSeq(derInt(1), derSeq(state.issuerDer, derInt(state.serialBytes)), sha256Alg, rsaAlg, derOctet(sig));
+    const signedData = derSeq(derInt(1), derSet(sha256Alg), derSeq(derOid([0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x07, 0x01])), derTag(0xA0, state.certDer), derSet(signerInfo));
+    return derSeq(derOid([0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x07, 0x02]), derTag(0xA0, signedData));
+  }
+
+  async function deflateRaw(bytes) {
+    if (typeof CompressionStream === 'undefined') return { method: 0, data: bytes };
+    try {
+      const cs = new CompressionStream('deflate-raw');
+      const writer = cs.writable.getWriter();
+      writer.write(bytes); writer.close();
+      const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+      return compressed.length < bytes.length ? { method: 8, data: compressed } : { method: 0, data: bytes };
+    } catch { return { method: 0, data: bytes }; }
+  }
+
+  async function buildZipArchive(entries, alignStore = true) {
+    const localW = new BinWriter(65536);
+    const cdRecords = [];
+    const inspectorRows = [];
+    for (const entry of entries) {
+      const nameBytes = enc.encode(entry.name);
+      const crc = crc32(entry.data);
+      const comp = entry.forceStore ? { method: 0, data: entry.data } : await deflateRaw(entry.data);
+      const localOff = localW.len;
+      let extraLen = 0;
+      if (alignStore && comp.method === 0) extraLen = (4 - ((localOff + 30 + nameBytes.length) % 4)) % 4;
+      localW.u32(0x04034B50); localW.u16(20); localW.u16(0x0800); localW.u16(comp.method);
+      localW.u16(0); localW.u16(0x5421); localW.u32(crc);
+      localW.u32(comp.data.length); localW.u32(entry.data.length);
+      localW.u16(nameBytes.length); localW.u16(extraLen); localW.bytes(nameBytes);
+      for (let i = 0; i < extraLen; i++) localW.u8(0);
+      const dataOffset = localW.len;
+      localW.bytes(comp.data);
+      cdRecords.push({ nameBytes, crc, method: comp.method, compSize: comp.data.length, uncompSize: entry.data.length, localOff });
+      inspectorRows.push({ name: entry.name, mode: comp.method === 0 ? `STORE (align:${dataOffset % 4})` : 'DEFLATE', size: comp.data.length });
+    }
+    const cdStart = localW.len;
+    const section1 = localW.toUint8Array();
+    const cdW = new BinWriter(4096);
+    for (const r of cdRecords) {
+      cdW.u32(0x02014B50); cdW.u16(20); cdW.u16(20); cdW.u16(0x0800); cdW.u16(r.method);
+      cdW.u16(0); cdW.u16(0x5421); cdW.u32(r.crc); cdW.u32(r.compSize); cdW.u32(r.uncompSize);
+      cdW.u16(r.nameBytes.length); cdW.u16(0); cdW.u16(0); cdW.u16(0); cdW.u16(0); cdW.u32(0);
+      cdW.u32(r.localOff); cdW.bytes(r.nameBytes);
+    }
+    const section2 = cdW.toUint8Array();
+    function makeEocd(cdOffsetVal) {
+      const e = new BinWriter(22);
+      e.u32(0x06054B50); e.u16(0); e.u16(0); e.u16(cdRecords.length); e.u16(cdRecords.length);
+      e.u32(section2.length); e.u32(cdOffsetVal); e.u16(0);
+      return e.toUint8Array();
+    }
+    return { section1, section2, cdStart, makeEocd, inspectorRows };
+  }
+
+  async function buildPlainZip(entries) {
+    const { section1, section2, cdStart, makeEocd } = await buildZipArchive(entries, false);
+    const eocd = makeEocd(cdStart);
+    const zip = new Uint8Array(section1.length + section2.length + eocd.length);
+    zip.set(section1, 0); zip.set(section2, section1.length); zip.set(eocd, section1.length + section2.length);
+    return zip;
+  }
+
+  async function buildSignedApk(entries) {
+    const { section1, section2, cdStart, makeEocd, inspectorRows } = await buildZipArchive(entries, true);
+    const section3 = makeEocd(cdStart);
+    const CHUNK = 1048576;
+    const chunkDigests = [];
+    for (const sec of [section1, section2, section3]) {
+      for (let off = 0; off < sec.length; off += CHUNK) {
+        const slice = sec.subarray(off, Math.min(off + CHUNK, sec.length));
+        const frame = new Uint8Array(5 + slice.length);
+        frame[0] = 0xA5; new DataView(frame.buffer).setUint32(1, slice.length, true); frame.set(slice, 5);
+        chunkDigests.push(await sha256(frame));
+      }
+    }
+    const topInput = new Uint8Array(5 + chunkDigests.length * 32);
+    topInput[0] = 0x5A; new DataView(topInput.buffer).setUint32(1, chunkDigests.length, true);
+    chunkDigests.forEach((d, i) => topInput.set(d, 5 + i * 32));
+    const contentDigest = await sha256(topInput);
+
+    const lp = (bytes) => { const w = new BinWriter(4 + bytes.length); w.u32(bytes.length); w.bytes(bytes); return w.toUint8Array(); };
+    const digestEntry = new BinWriter(40); digestEntry.u32(0x0103); digestEntry.bytes(lp(contentDigest));
+    const signedDataW = new BinWriter(1024);
+    signedDataW.bytes(lp(lp(digestEntry.toUint8Array())));
+    signedDataW.bytes(lp(lp(state.certDer)));
+    signedDataW.u32(0);
+    const signedData = signedDataW.toUint8Array();
+
+    const sigBytes = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', state.keyPair.privateKey, signedData));
+    const sigEntry = new BinWriter(300); sigEntry.u32(0x0103); sigEntry.bytes(lp(sigBytes));
+    const signerW = new BinWriter(2048);
+    signerW.bytes(lp(signedData)); signerW.bytes(lp(lp(sigEntry.toUint8Array()))); signerW.bytes(lp(state.spki));
+    const v2Value = lp(lp(signerW.toUint8Array()));
+
+    const pairLen = 4 + v2Value.length;
+    const blockSizeExclFirst = 8 + pairLen + 8 + 16;
+    const sigBlockW = new BinWriter(blockSizeExclFirst + 8);
+    sigBlockW.u64(blockSizeExclFirst); sigBlockW.u64(pairLen); sigBlockW.u32(0x7109871A); sigBlockW.bytes(v2Value);
+    sigBlockW.u64(blockSizeExclFirst); sigBlockW.bytes(enc.encode('APK Sig Block 42'));
+    const sigBlock = sigBlockW.toUint8Array();
+
+    const finalEocd = makeEocd(cdStart + sigBlock.length);
+    const apk = new Uint8Array(section1.length + sigBlock.length + section2.length + finalEocd.length);
+    let p = 0;
+    apk.set(section1, p); p += section1.length;
+    apk.set(sigBlock, p); p += sigBlock.length;
+    apk.set(section2, p); p += section2.length;
+    apk.set(finalEocd, p);
+    return { apk, inspectorRows };
+  }
+
+  async function buildSignedAab(entries) {
+    let manifestStr = 'Manifest-Version: 1.0\r\nCreated-By: HTML to APK & AAB Studio v3.0\r\n\r\n';
+    const sfSections = [];
+    for (const e of entries) {
+      const digest = toBase64(await sha256(e.data));
+      const sec = `Name: ${e.name}\r\nSHA-256-Digest: ${digest}\r\n\r\n`;
+      manifestStr += sec;
+      sfSections.push({ name: e.name, secBytes: enc.encode(sec) });
+    }
+    const manifestBytes = enc.encode(manifestStr);
+    const manifestDigest = toBase64(await sha256(manifestBytes));
+    let sfStr = `Signature-Version: 1.0\r\nCreated-By: HTML to APK & AAB Studio v3.0\r\nSHA-256-Digest-Manifest: ${manifestDigest}\r\n\r\n`;
+    for (const s of sfSections) sfStr += `Name: ${s.name}\r\nSHA-256-Digest: ${toBase64(await sha256(s.secBytes))}\r\n\r\n`;
+    const sfBytes = enc.encode(sfStr);
+    const rsaBytes = await buildPkcs7SignedData(sfBytes);
+    const signedEntries = [
+      { name: 'META-INF/MANIFEST.MF', data: manifestBytes, forceStore: false },
+      { name: 'META-INF/CERT.SF', data: sfBytes, forceStore: false },
+      { name: 'META-INF/CERT.RSA', data: rsaBytes, forceStore: false },
+      ...entries
+    ];
+    const { section1, section2, cdStart, makeEocd, inspectorRows } = await buildZipArchive(signedEntries, false);
+    const eocd = makeEocd(cdStart);
+    const aab = new Uint8Array(section1.length + section2.length + eocd.length);
+    aab.set(section1, 0); aab.set(section2, section1.length); aab.set(eocd, section1.length + section2.length);
+    return { aab, inspectorRows };
+  }
+
+  // ============================================================================
+  // GITHUB ACTIONS WORKFLOW & GRADLE PROJECT GENERATOR
+  // ============================================================================
+  function generateWorkflowYaml(type, cfg) {
+    if (type === 'debug') {
+      return `name: Build Debug APK (${cfg.appName})
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${cfg.packageName.split('.').pop() || 'app'}-debug
+          path: app/build/outputs/apk/debug/*.apk
+`;
+    }
+    const isBundle = type === 'bundle';
+    const task = isBundle ? 'bundleRelease' : 'assembleRelease';
+    const artifactPath = isBundle ? 'app/build/outputs/bundle/release/*.aab' : 'app/build/outputs/apk/release/*.apk';
+    const artifactName = isBundle ? 'app-release-aab' : 'app-release-apk';
+    return `name: Build Signed ${isBundle ? 'AAB' : 'Release APK'} (${cfg.appName})
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Decode Keystore
+        env:
+          KEYSTORE_BASE64: \${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > app/release-key.jks
+
+      - name: Build Signed ${isBundle ? 'Bundle (.aab)' : 'Release APK'}
+        env:
+          KEYSTORE_PATH: release-key.jks
+          KEYSTORE_PASSWORD: \${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: \${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: \${{ secrets.KEY_PASSWORD }}
+        run: gradle ${task}
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${artifactName}
+          path: ${artifactPath}
+
+      - name: Clean up Keystore
+        if: always()
+        run: rm -f app/release-key.jks
+`;
+  }
+
+  async function exportGradleProjectZip() {
+    if (!validatePackage()) { showToast('Fix Package ID first'); return; }
+    const cfg = getConfig();
+    const pkgPath = cfg.packageName.replace(/\./g, '/');
+    const web = collectWebEntries();
+    const perms = getPermissionsList(cfg).map(p => `    <uses-permission android:name="${p}" />`).join('\n');
+    const orientAttr = cfg.orientation !== 'unspecified' ? `\n            android:screenOrientation="${cfg.orientation}"` : '';
+    const deepLinkXml = cfg.deepLinkScheme ? `
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${cfg.deepLinkScheme}" />
+            </intent-filter>` : '';
+
+    const manifestXml = `<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+${perms}
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:hardwareAccelerated="${cfg.hwAccel}"
+        android:usesCleartextTraffic="${cfg.cleartext}"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden"${orientAttr}>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>${deepLinkXml}
+        </activity>
+    </application>
+</manifest>
+`;
+
+    const mainActivityJava = `package ${cfg.packageName};
+
+import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Environment;
+import android.util.Base64;
+import android.view.Window;
+import android.webkit.DownloadListener;
+import android.webkit.JavascriptInterface;
+import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.io.OutputStream;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+
+public class MainActivity extends Activity {
+    private static final int FILE_CHOOSER_REQUEST_CODE = 1001;
+    private static final int SAVE_FILE_REQUEST_CODE = 1002;
+
+    private WebView webView;
+    private ValueCallback<Uri[]> filePathCallback;
+    private byte[] pendingSaveBytes;
+    private String pendingSaveName;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ${cfg.noTitle ? 'requestWindowFeature(Window.FEATURE_NO_TITLE);' : ''}
+        getWindow().setStatusBarColor(Color.parseColor("${cfg.statusBarColor}"));
+        WebView.setWebContentsDebuggingEnabled(true);
+
+        webView = new WebView(this);
+        WebSettings s = webView.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setAllowFileAccessFromFileURLs(true);
+        s.setAllowUniversalAccessFromFileURLs(true);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        s.setMediaPlaybackRequiresUserGesture(false);
+
+        // Register native save bridge for JSON / text file exports from JS
+        AndroidBridge bridge = new AndroidBridge();
+        webView.addJavascriptInterface(bridge, "Android");
+        webView.addJavascriptInterface(bridge, "AndroidBridge");
+
+        // Inject Blob-to-SAF interceptor so standard <a download> with blob: URLs works
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                String blobHookJs =
+                    "(function() {" +
+                    "  if (window.__blobHookInstalled) return;" +
+                    "  window.__blobHookInstalled = true;" +
+                    "  document.addEventListener('click', function(e) {" +
+                    "    var a = e.target && e.target.closest ? e.target.closest('a[download]') : null;" +
+                    "    if (!a || !a.href) return;" +
+                    "    if (a.href.indexOf('blob:') === 0) {" +
+                    "      e.preventDefault();" +
+                    "      var filename = a.getAttribute('download') || 'export.json';" +
+                    "      fetch(a.href).then(function(r) { return r.blob(); }).then(function(blob) {" +
+                    "        var reader = new FileReader();" +
+                    "        reader.onloadend = function() {" +
+                    "          var res = String(reader.result || '');" +
+                    "          var parts = res.split(',');" +
+                    "          var b64 = parts.length > 1 ? parts[1] : '';" +
+                    "          var mime = blob.type || 'application/octet-stream';" +
+                    "          if (window.Android && window.Android.saveFileBase64) {" +
+                    "            window.Android.saveFileBase64(filename, b64, mime);" +
+                    "          }" +
+                    "        };" +
+                    "        reader.readAsDataURL(blob);" +
+                    "      }).catch(function(err) {" +
+                    "        console.error('Blob export error:', err);" +
+                    "      });" +
+                    "    }" +
+                    "  }, true);" +
+                    "})();";
+                view.evaluateJavascript(blobHookJs, null);
+            }
+        });
+
+        // Handle <input type="file"> (including .json imports)
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view,
+                                             ValueCallback<Uri[]> callback,
+                                             FileChooserParams params) {
+                if (filePathCallback != null) {
+                    filePathCallback.onReceiveValue(null);
+                    filePathCallback = null;
+                }
+                filePathCallback = callback;
+
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                // Use */* so Android's document picker never hides .json files
+                intent.setType("*/*");
+                if (params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                    intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                }
+
+                try {
+                    startActivityForResult(Intent.createChooser(intent, "Select file"), FILE_CHOOSER_REQUEST_CODE);
+                    return true;
+                } catch (ActivityNotFoundException e) {
+                    filePathCallback = null;
+                    Toast.makeText(MainActivity.this, "No file manager available", Toast.LENGTH_SHORT).show();
+                    return false;
+                }
+            }
+        });
+
+        // Handle <a download> for data: and http(s): URLs
+        webView.setDownloadListener(new DownloadListener() {
+            @Override
+            public void onDownloadStart(String url, String userAgent, String contentDisposition,
+                                        String mimeType, long contentLength) {
+                String filename = URLUtil.guessFileName(url, contentDisposition, mimeType);
+                if (url != null && url.startsWith("data:")) {
+                    saveDataUrl(url, filename, mimeType);
+                } else if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+                    try {
+                        DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                        req.setMimeType(mimeType);
+                        req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                        req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename);
+                        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                        if (dm != null) {
+                            dm.enqueue(req);
+                            Toast.makeText(MainActivity.this, "Downloading " + filename, Toast.LENGTH_SHORT).show();
+                        }
+                    } catch (Exception e) {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                    }
+                } else {
+                    Toast.makeText(MainActivity.this, "Use Android.saveFile() or data:/blob: URL for exports", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+
+        setContentView(webView);
+        webView.loadUrl("${web.startUrl}");
+    }
+
+    private void saveDataUrl(String dataUrl, String fallbackName, String fallbackMime) {
+        try {
+            int commaIdx = dataUrl.indexOf(',');
+            if (commaIdx < 0) return;
+            String header = dataUrl.substring(5, commaIdx);
+            String payload = dataUrl.substring(commaIdx + 1);
+            boolean isBase64 = header.endsWith(";base64");
+            String mime = header.split(";")[0];
+            if (mime.isEmpty()) {
+                mime = (fallbackMime != null && !fallbackMime.isEmpty()) ? fallbackMime : "application/octet-stream";
+            }
+            byte[] bytes = isBase64
+                    ? Base64.decode(payload, Base64.DEFAULT)
+                    : URLDecoder.decode(payload, "UTF-8").getBytes(StandardCharsets.UTF_8);
+            String name = (fallbackName != null && !fallbackName.isEmpty()) ? fallbackName : "export.json";
+            startCreateDocument(name, mime, bytes);
+        } catch (Exception e) {
+            Toast.makeText(this, "Export failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void startCreateDocument(String filename, String mimeType, byte[] bytes) {
+        pendingSaveBytes = bytes;
+        pendingSaveName = (filename != null && !filename.trim().isEmpty()) ? filename.trim() : "export.json";
+        String safeMime = (mimeType != null && !mimeType.trim().isEmpty()) ? mimeType.trim() : "application/octet-stream";
+
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(safeMime);
+        intent.putExtra(Intent.EXTRA_TITLE, pendingSaveName);
+        try {
+            startActivityForResult(intent, SAVE_FILE_REQUEST_CODE);
+        } catch (ActivityNotFoundException e) {
+            pendingSaveBytes = null;
+            pendingSaveName = null;
+            Toast.makeText(this, "No document saver available", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
+            if (filePathCallback == null) return;
+            Uri[] results = null;
+            if (resultCode == Activity.RESULT_OK && data != null) {
+                ClipData clip = data.getClipData();
+                if (clip != null && clip.getItemCount() > 0) {
+                    results = new Uri[clip.getItemCount()];
+                    for (int i = 0; i < clip.getItemCount(); i++) {
+                        results[i] = clip.getItemAt(i).getUri();
+                    }
+                } else {
+                    results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+                }
+            }
+            filePathCallback.onReceiveValue(results);
+            filePathCallback = null;
+            return;
+        }
+
+        if (requestCode == SAVE_FILE_REQUEST_CODE) {
+            byte[] bytes = pendingSaveBytes;
+            String name = pendingSaveName;
+            pendingSaveBytes = null;
+            pendingSaveName = null;
+            if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null && bytes != null) {
+                Uri uri = data.getData();
+                try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                    if (out != null) {
+                        out.write(bytes);
+                        out.flush();
+                        Toast.makeText(this, "Saved: " + (name != null ? name : "file"), Toast.LENGTH_SHORT).show();
+                    }
+                } catch (Exception e) {
+                    Toast.makeText(this, "Save failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                }
+            }
+        }
+    }
+
+    public class AndroidBridge {
+        @JavascriptInterface
+        public void saveFile(final String filename, final String content) {
+            saveFile(filename, content, "application/json");
+        }
+
+        @JavascriptInterface
+        public void saveFile(final String filename, final String content, final String mimeType) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    byte[] bytes = (content != null ? content : "").getBytes(StandardCharsets.UTF_8);
+                    startCreateDocument(filename, mimeType, bytes);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void saveFileBase64(final String filename, final String base64Content, final String mimeType) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        byte[] bytes = Base64.decode(base64Content != null ? base64Content : "", Base64.DEFAULT);
+                        startCreateDocument(filename, mimeType, bytes);
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "Invalid base64 data", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+        } else {
+            super.onBackPressed();
+        }
+    }
+}
+`;
+
+    const settingsGradle = `pluginManagement {\n    repositories {\n        google()\n        mavenCentral()\n        gradlePluginPortal()\n    }\n}\ndependencyResolutionManagement {\n    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n    repositories {\n        google()\n        mavenCentral()\n    }\n}\nrootProject.name = "${cfg.appName}"\ninclude ':app'\n`;
+    const rootBuildGradle = `plugins {\n    id 'com.android.application' version '8.5.2' apply false\n}\n`;
+    const appBuildGradle = `plugins {\n    id 'com.android.application'\n}\n\nandroid {\n    namespace '${cfg.packageName}'\n    compileSdk ${cfg.targetSdk}\n\n    defaultConfig {\n        applicationId "${cfg.packageName}"\n        minSdk 24\n        targetSdk ${cfg.targetSdk}\n        versionCode ${cfg.versionCode}\n        versionName "${cfg.versionName}"\n    }\n\n    signingConfigs {\n        release {\n            def ksPath = System.getenv("KEYSTORE_PATH") ?: "release-key.jks"\n            if (file(ksPath).exists()) {\n                storeFile file(ksPath)\n                storePassword System.getenv("KEYSTORE_PASSWORD")\n                keyAlias System.getenv("KEY_ALIAS")\n                keyPassword System.getenv("KEY_PASSWORD")\n            }\n        }\n    }\n\n    buildTypes {\n        release {\n            minifyEnabled false\n            if (System.getenv("KEYSTORE_PASSWORD")) {\n                signingConfig signingConfigs.release\n            }\n        }\n    }\n\n    compileOptions {\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }\n}\n`;
+    const gradleProps = `org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\nandroid.useAndroidX=true\n`;
+    const stringsXml = `<resources>\n    <string name="app_name">${cfg.appName.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</string>\n</resources>\n`;
+    const readme = `# ${cfg.appName}\n\nExported from **HTML to APK & AAB Studio v3.0**.\n\nIncludes native Android WebView support for:\n- File imports (\`WebChromeClient.onShowFileChooser\` with \`*/*\` filter so \`.json\` files are selectable)\n- File exports (\`window.Android.saveFile(filename, content)\` / \`window.AndroidBridge.saveFile(...)\` via Storage Access Framework \`ACTION_CREATE_DOCUMENT\`)\n- \`DownloadListener\` for \`data:\` and \`http(s):\` downloads\n\n## How to Build\n1. Open this folder in **Android Studio** (Gradle sync will configure the wrapper automatically), OR\n2. Push to **GitHub** and run the included \`.github/workflows/build-apk.yml\` workflow (uses Gradle 8.7 via \`gradle/actions/setup-gradle@v4\` — no \`gradlew\` wrapper needed).\n`;
+
+    const densities = [['mipmap-mdpi', 48], ['mipmap-hdpi', 72], ['mipmap-xhdpi', 96], ['mipmap-xxhdpi', 144], ['mipmap-xxxhdpi', 192]];
+    const iconEntries = [];
+    for (const [folder, px] of densities) {
+      iconEntries.push({ name: `app/src/main/res/${folder}/ic_launcher.png`, data: await getIconPngBytes(px), forceStore: true });
+    }
+
+    const zipEntries = [
+      { name: 'settings.gradle', data: enc.encode(settingsGradle), forceStore: false },
+      { name: 'build.gradle', data: enc.encode(rootBuildGradle), forceStore: false },
+      { name: 'gradle.properties', data: enc.encode(gradleProps), forceStore: false },
+      { name: 'README.md', data: enc.encode(readme), forceStore: false },
+      { name: '.github/workflows/build-apk.yml', data: enc.encode(generateWorkflowYaml($('ghWorkflowType').value, cfg)), forceStore: false },
+      { name: 'app/build.gradle', data: enc.encode(appBuildGradle), forceStore: false },
+      { name: 'app/src/main/AndroidManifest.xml', data: enc.encode(manifestXml), forceStore: false },
+      { name: `app/src/main/java/${pkgPath}/MainActivity.java`, data: enc.encode(mainActivityJava), forceStore: false },
+      { name: 'app/src/main/res/values/strings.xml', data: enc.encode(stringsXml), forceStore: false },
+      ...iconEntries,
+      ...web.entries.map(w => ({ name: `app/src/main/assets/www/${w.rel}`, data: w.data, forceStore: w.forceStore }))
+    ];
+
+    const zip = await buildPlainZip(zipEntries);
+    const slug = `${cfg.appName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'android-app'}-studio-project.zip`;
+    triggerDownload(zip, slug, 'application/zip');
+    showToast('Exported Gradle Android Studio project (.zip)');
+    logLine(`Exported Gradle project with native JSON file I/O: ${slug} (${(zip.length / 1024).toFixed(1)} KB)`, 'ok');
+  }
+
+  // ============================================================================
+  // UI EVENTS & MULTI-FILE IDE
+  // ============================================================================
+  function switchTab(mode) {
+    state.mode = mode;
+    const active = 'px-3 py-1.5 rounded-md text-xs font-medium bg-slate-800 text-white transition cursor-pointer';
+    const inactive = 'px-3 py-1.5 rounded-md text-xs font-medium text-slate-400 hover:text-white transition cursor-pointer';
+    $('tabFiles').className = mode === 'files' ? active : inactive;
+    $('tabEditor').className = mode === 'editor' ? active : inactive;
+    $('tabGithub').className = mode === 'github' ? active : inactive;
+    $('tabUrl').className = mode === 'url' ? active : inactive;
+    $('panelFiles').classList.toggle('hidden', mode !== 'files');
+    $('panelEditor').classList.toggle('hidden', mode !== 'editor');
+    $('panelGithub').classList.toggle('hidden', mode !== 'github');
+    $('panelUrl').classList.toggle('hidden', mode !== 'url');
+    if (mode === 'editor') syncIdeTextarea();
+  }
+  $('tabFiles').addEventListener('click', () => switchTab('files'));
+  $('tabEditor').addEventListener('click', () => switchTab('editor'));
+  $('tabGithub').addEventListener('click', () => switchTab('github'));
+  $('tabUrl').addEventListener('click', () => switchTab('url'));
+
+  function syncIdeTextarea() {
+    $('htmlCodeInput').value = state.ideFiles[state.ideActive] || '';
+    $('editorByteCount').textContent = `${enc.encode($('htmlCodeInput').value).length} bytes`;
+    $('ideTargetPath').textContent = `assets/www/${state.ideActive}`;
+    document.querySelectorAll('.ide-tab').forEach(btn => {
+      const isAct = btn.dataset.ideTab === state.ideActive;
+      btn.className = isAct
+        ? 'ide-tab px-3 py-1 rounded text-xs font-mono bg-slate-800 text-emerald-300 cursor-pointer'
+        : 'ide-tab px-3 py-1 rounded text-xs font-mono text-slate-400 hover:text-white cursor-pointer';
+    });
+  }
+  document.querySelectorAll('.ide-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.ideActive = btn.dataset.ideTab;
+      syncIdeTextarea();
+    });
+  });
+  $('htmlCodeInput').addEventListener('input', () => {
+    state.ideFiles[state.ideActive] = $('htmlCodeInput').value;
+    $('editorByteCount').textContent = `${enc.encode($('htmlCodeInput').value).length} bytes`;
+    try { localStorage.setItem('html2apk_ide_v3', JSON.stringify(state.ideFiles)); $('ideSaveStatus').textContent = 'Auto-saved'; } catch {}
+  });
+  $('btnClearIde').addEventListener('click', () => {
+    state.ideFiles = { ...IDE_DEFAULTS };
+    try { localStorage.removeItem('html2apk_ide_v3'); } catch {}
+    syncIdeTextarea();
+    showToast('IDE reset to template');
+  });
+
+  // Live Preview Modal
+  function logPreviewConsole(msg, level = 'log') {
+    const c = $('previewConsole');
+    const div = document.createElement('div');
+    div.className = level === 'error' ? 'text-rose-400' : (level === 'warn' ? 'text-amber-300' : 'text-emerald-300');
+    div.textContent = `> ${msg}`;
+    c.appendChild(div);
+    c.scrollTop = c.scrollHeight;
+  }
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.__h2a_console) logPreviewConsole(e.data.args.join(' '), e.data.level);
+  });
+
+  function renderPreview() {
+    $('deviceStatusBar').style.backgroundColor = $('statusBarColor').value || '#0b1120';
+    $('previewConsole').innerHTML = '<div class="text-slate-500">Preview reloaded...</div>';
+    const frame = $('previewFrame');
+    if (state.mode === 'url') {
+      frame.removeAttribute('srcdoc');
+      frame.src = $('liveUrlInput').value.trim() || 'about:blank';
+      return;
+    }
+    let html = '', css = '', js = '';
+    if (state.mode === 'editor') {
+      html = state.ideFiles['index.html'] || '';
+      css = state.ideFiles['style.css'] || '';
+      js = state.ideFiles['app.js'] || '';
+    } else if (state.stagedFiles.has('index.html')) {
+      html = new TextDecoder().decode(state.stagedFiles.get('index.html'));
+      if (state.stagedFiles.has('style.css')) css = new TextDecoder().decode(state.stagedFiles.get('style.css'));
+      if (state.stagedFiles.has('app.js')) js = new TextDecoder().decode(state.stagedFiles.get('app.js'));
+    } else {
+      html = state.ideFiles['index.html'] || '';
+      css = state.ideFiles['style.css'] || '';
+      js = state.ideFiles['app.js'] || '';
+    }
+    const bridge = `<script>(function(){['log','warn','error'].forEach(l=>{const o=console[l];console[l]=function(...a){try{parent.postMessage({__h2a_console:true,level:l,args:a.map(x=>typeof x==='object'?JSON.stringify(x):String(x))},'*')}catch{}o.apply(console,a)}});window.addEventListener('error',e=>console.error(e.message));})();<\/script>`;
+    let doc = html;
+    if (css) doc = doc.replace('</head>', `<style>${css}</style></head>`);
+    if (js) doc = doc.replace('</body>', `<script>${js}<\/script></body>`);
+    doc = doc.replace('<head>', `<head>${bridge}`);
+    if (!doc.includes('__h2a_console')) doc = bridge + doc;
+    frame.srcdoc = doc;
+  }
+
+  $('btnOpenPreview').addEventListener('click', () => { $('previewModal').classList.remove('hidden'); renderPreview(); });
+  $('btnClosePreview').addEventListener('click', () => $('previewModal').classList.add('hidden'));
+  $('btnRefreshPreview').addEventListener('click', renderPreview);
+  $('btnClearConsole').addEventListener('click', () => { $('previewConsole').innerHTML = ''; });
+  $('btnTogglePreviewOrient').addEventListener('click', () => {
+    state.previewLandscape = !state.previewLandscape;
+    const f = $('deviceFrame');
+    if (state.previewLandscape) {
+      f.className = 'w-[540px] max-w-full h-[300px] rounded-[2rem] border-[8px] border-slate-800 bg-black shadow-2xl overflow-hidden flex flex-col transition-all duration-300';
+      $('btnTogglePreviewOrient').textContent = 'Rotate (Landscape)';
+    } else {
+      f.className = 'w-[320px] h-[600px] rounded-[2rem] border-[8px] border-slate-800 bg-black shadow-2xl overflow-hidden flex flex-col transition-all duration-300';
+      $('btnTogglePreviewOrient').textContent = 'Rotate (Portrait)';
+    }
+  });
+
+  // Workflow modal & Gradle export
+  $('btnExportGradleZip').addEventListener('click', exportGradleProjectZip);
+  $('btnPreviewWorkflow').addEventListener('click', () => {
+    $('workflowCode').textContent = generateWorkflowYaml($('ghWorkflowType').value, getConfig());
+    $('workflowModal').classList.remove('hidden');
+  });
+  $('btnCloseWorkflow').addEventListener('click', () => $('workflowModal').classList.add('hidden'));
+  $('btnCopyWorkflow').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('workflowCode').textContent); showToast('Copied YAML'); }
+    catch { showToast('Copy failed'); }
+  });
+  $('btnDownloadWorkflow').addEventListener('click', () => {
+    const yml = generateWorkflowYaml($('ghWorkflowType').value, getConfig());
+    triggerDownload(enc.encode(yml), 'build-apk.yml', 'text/yaml');
+    showToast('Downloaded build-apk.yml');
+  });
+
+  // GitHub Loader
+  function parseGithubUrl(rawUrl) {
+    const u = new URL(rawUrl.trim());
+    if (u.hostname === 'raw.githubusercontent.com') {
+      const parts = u.pathname.split('/').filter(Boolean);
+      if (parts.length < 4) throw new Error('Invalid raw.githubusercontent.com URL');
+      return { owner: parts[0], repo: parts[1], branch: parts[2], path: parts.slice(3).join('/'), rawUrl: u.toString() };
+    }
+    if (u.hostname === 'github.com' || u.hostname === 'www.github.com') {
+      const parts = u.pathname.split('/').filter(Boolean);
+      if (parts.length < 2) throw new Error('Enter a GitHub repository or file URL');
+      const owner = parts[0], repo = parts[1].replace(/\.git$/, '');
+      if (parts.length >= 5 && (parts[2] === 'blob' || parts[2] === 'raw')) {
+        const branch = parts[3], path = parts.slice(4).join('/');
+        return { owner, repo, branch, path, rawUrl: `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${path}` };
+      }
+      return { owner, repo, branch: null, path: 'index.html', rawUrl: null };
+    }
+    if (u.hostname.endsWith('.github.io')) {
+      const owner = u.hostname.split('.')[0];
+      const parts = u.pathname.split('/').filter(Boolean);
+      const repo = parts[0] || owner;
+      const target = u.pathname.endsWith('/') ? u.toString() + 'index.html' : u.toString();
+      return { owner, repo, branch: null, path: 'index.html', rawUrl: target };
+    }
+    throw new Error('URL must be github.com, raw.githubusercontent.com, or *.github.io');
+  }
+
+  $('btnFetchGithub').addEventListener('click', async () => {
+    const rawInput = $('githubUrlInput').value.trim();
+    if (!rawInput) { showToast('Paste a GitHub URL first'); return; }
+    const st = $('githubStatus');
+    st.textContent = 'Fetching from GitHub...';
+    st.className = 'text-xs text-amber-300 rounded-xl bg-slate-950/60 border border-slate-800 px-3 py-2';
+    try {
+      const info = parseGithubUrl(rawInput);
+      let fetchUrl = info.rawUrl, branch = info.branch;
+      if (!fetchUrl) {
+        const repoResp = await fetch(`https://api.github.com/repos/${info.owner}/${info.repo}`);
+        if (!repoResp.ok) throw new Error(`GitHub repo lookup failed (${repoResp.status})`);
+        const repoJson = await repoResp.json();
+        branch = repoJson.default_branch || 'main';
+        fetchUrl = `https://raw.githubusercontent.com/${info.owner}/${info.repo}/${branch}/${info.path}`;
+      }
+      const resp = await fetch(fetchUrl);
+      if (!resp.ok) throw new Error(`Could not fetch file (${resp.status}). Is the repo public?`);
+      const htmlBytes = new Uint8Array(await resp.arrayBuffer());
+      const htmlText = new TextDecoder().decode(htmlBytes);
+      state.stagedFiles.clear();
+      state.stagedFiles.set('index.html', htmlBytes);
+      if ($('optBundleRepoAssets').checked && branch) {
+        const dir = info.path.includes('/') ? info.path.slice(0, info.path.lastIndexOf('/')) : '';
+        const listResp = await fetch(`https://api.github.com/repos/${info.owner}/${info.repo}/contents/${dir}?ref=${encodeURIComponent(branch)}`);
+        if (listResp.ok) {
+          const items = await listResp.json();
+          if (Array.isArray(items)) {
+            for (const item of items) {
+              if (item.type === 'file' && item.download_url && item.name !== info.path.split('/').pop() && /\.(css|js|json|png|jpe?g|svg|webp|woff2|mp3|wav)$/i.test(item.name)) {
+                const ar = await fetch(item.download_url);
+                if (ar.ok) state.stagedFiles.set(item.name, new Uint8Array(await ar.arrayBuffer()));
+              }
+            }
+          }
+        }
+      }
+      const titleMatch = htmlText.match(/<title[^>]*>([^<]+)<\/title>/i);
+      $('appName').value = titleMatch && titleMatch[1].trim() ? titleMatch[1].trim().slice(0, 40) : info.repo.replace(/[-_]+/g, ' ').slice(0, 40);
+      $('packageName').value = `io.github.${(info.owner.toLowerCase().replace(/[^a-z0-9_]/g, '') || 'user')}.${(info.repo.toLowerCase().replace(/[^a-z0-9_]/g, '') || 'app')}`;
+      validatePackage(); refreshFileList(); switchTab('files');
+      st.textContent = `Loaded ${state.stagedFiles.size} file(s) from ${info.owner}/${info.repo}`;
+      st.className = 'text-xs text-emerald-300 rounded-xl bg-slate-950/60 border border-emerald-500/30 px-3 py-2';
+    } catch (err) {
+      st.textContent = `Error: ${err.message}`;
+      st.className = 'text-xs text-rose-400 rounded-xl bg-slate-950/60 border border-rose-500/30 px-3 py-2';
+    }
+  });
+
+  function refreshFileList() {
+    const list = $('fileList'); list.innerHTML = '';
+    if (state.stagedFiles.size === 0) { $('fileListWrap').classList.add('hidden'); return; }
+    $('fileListWrap').classList.remove('hidden');
+    $('fileCountLabel').textContent = `${state.stagedFiles.size} file(s) staged`;
+    for (const [name, bytes] of state.stagedFiles.entries()) {
+      const li = document.createElement('li');
+      li.className = 'px-3 py-2 flex items-center justify-between gap-2';
+      li.innerHTML = `<span class="truncate text-slate-200 font-mono">assets/www/${name}</span><span class="text-slate-400 shrink-0">${(bytes.length / 1024).toFixed(1)} KB</span>`;
+      list.appendChild(li);
+    }
+  }
+
+  async function addFiles(fileList) {
+    const arr = Array.from(fileList);
+    for (const f of arr) {
+      const buf = new Uint8Array(await f.arrayBuffer());
+      let name = f.name;
+      if (arr.length === 1 && /\.html?$/i.test(name)) name = 'index.html';
+      state.stagedFiles.set(name, buf);
+    }
+    if (!state.stagedFiles.has('index.html')) {
+      const firstHtml = Array.from(state.stagedFiles.keys()).find(k => /\.html?$/i.test(k));
+      if (firstHtml) state.stagedFiles.set('index.html', state.stagedFiles.get(firstHtml));
+    }
+    refreshFileList(); showToast(`Added ${arr.length} file(s)`);
+  }
+
+  $('fileInput').addEventListener('change', (e) => { if (e.target.files.length) addFiles(e.target.files); });
+  const dz = $('dropZone');
+  dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drop-active'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drop-active'));
+  dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('drop-active'); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+  $('btnClearFiles').addEventListener('click', () => { state.stagedFiles.clear(); $('fileInput').value = ''; refreshFileList(); });
+
+  $('appName').addEventListener('input', () => {
+    const slug = $('appName').value.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'webapp';
+    $('packageName').value = `com.example.${slug}`;
+    validatePackage();
+  });
+  function validatePackage() {
+    const ok = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test($('packageName').value.trim());
+    $('pkgStatus').textContent = ok ? 'Valid' : 'Invalid format';
+    $('pkgStatus').className = ok ? 'text-[11px] font-medium text-emerald-400' : 'text-[11px] font-medium text-rose-400';
+    return ok;
+  }
+  $('packageName').addEventListener('input', validatePackage);
+
+  $('iconBgColor').addEventListener('input', () => { state.customIconImage = null; renderIconPreview(); });
+  $('iconGlyph').addEventListener('input', () => { state.customIconImage = null; renderIconPreview(); });
+  $('btnResetIcon').addEventListener('click', () => { state.customIconImage = null; $('iconUpload').value = ''; renderIconPreview(); });
+  $('iconUpload').addEventListener('change', (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    const img = new Image();
+    img.onload = () => { state.customIconImage = img; renderIconPreview(); URL.revokeObjectURL(img.src); };
+    img.src = URL.createObjectURL(file);
+  });
+
+  function triggerDownload(bytes, filename, mime = 'application/octet-stream') {
+    const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      try { a.remove(); } catch {}
+      URL.revokeObjectURL(url);
+    }, 10000);
+  }
+
+  $('btnDlMipmaps').addEventListener('click', async () => {
+    const densities = [['mipmap-mdpi', 48], ['mipmap-hdpi', 72], ['mipmap-xhdpi', 96], ['mipmap-xxhdpi', 144], ['mipmap-xxxhdpi', 192]];
+    const entries = [];
+    for (const [folder, px] of densities) entries.push({ name: `${folder}/ic_launcher.png`, data: await getIconPngBytes(px), forceStore: true });
+    const zip = await buildPlainZip(entries);
+    triggerDownload(zip, 'android-mipmaps.zip', 'application/zip');
+    showToast('Downloaded mdpi–xxxhdpi mipmaps ZIP');
+  });
+
+  $('btnExportKey').addEventListener('click', async () => {
+    await ensureSigningKey($('appName').value.trim() || 'HTML2APK');
+    const privJwk = await crypto.subtle.exportKey('jwk', state.keyPair.privateKey);
+    const pubJwk = await crypto.subtle.exportKey('jwk', state.keyPair.publicKey);
+    triggerDownload(enc.encode(JSON.stringify({ privateKey: privJwk, publicKey: pubJwk }, null, 2)), `${$('packageName').value.trim() || 'keystore'}.jwk.json`, 'application/json');
+    showToast('Signing key exported');
+  });
+
+  $('btnExportPem').addEventListener('click', async () => {
+    await ensureSigningKey($('appName').value.trim() || 'HTML2APK');
+    const b64 = toBase64(state.certDer).match(/.{1,64}/g).join('\n');
+    const pem = `-----BEGIN CERTIFICATE-----\n${b64}\n-----END CERTIFICATE-----\n`;
+    triggerDownload(enc.encode(pem), `${$('packageName').value.trim() || 'upload_cert'}.pem`, 'application/x-pem-file');
+    showToast('Upload certificate (.pem) exported');
+  });
+
+  $('importKeyInput').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const text = (await f.text()).replace(/^\uFEFF/, '');
+      const jwk = JSON.parse(text);
+      const privateKey = await crypto.subtle.importKey('jwk', jwk.privateKey, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, true, ['sign']);
+      const publicKey = await crypto.subtle.importKey('jwk', jwk.publicKey, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, true, ['verify']);
+      state.keyPair = { privateKey, publicKey };
+      $('keyStatusBadge').textContent = 'Imported Key';
+      $('keyStatusBadge').className = 'text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25';
+      showToast('Signing key imported');
+    } catch { showToast('Invalid keystore JSON'); }
+  });
+
+  $('btnDlStoreIcon').addEventListener('click', async () => {
+    triggerDownload(await getIconPngBytes(512), 'play-store-icon-512x512.png', 'image/png');
+    showToast('Downloaded 512×512 store icon');
+  });
+  $('btnDlFeatureGraphic').addEventListener('click', async () => {
+    triggerDownload(await getFeatureGraphicBytes($('appName').value.trim() || 'My Web App'), 'play-store-feature-1024x500.png', 'image/png');
+    showToast('Downloaded 1024×500 feature graphic');
+  });
+  $('btnDlPrivacy').addEventListener('click', () => {
+    const cfg = getConfig();
+    const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacy Policy — ${cfg.appName}</title><style>body{font-family:system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;line-height:1.6;color:#1e293b}</style></head><body><h1>Privacy Policy for ${cfg.appName}</h1><p><strong>Package ID:</strong> ${cfg.packageName}</p><p><strong>Effective Date:</strong> ${new Date().toISOString().slice(0, 10)}</p><h2>1. Data Collection</h2><p>${cfg.appName} runs locally on your device and does not collect, sell, or share personal user data unless explicitly stated.</p><h2>2. Local Storage</h2><p>App preferences and state may be stored locally on your device.</p><h2>3. Contact</h2><p>For privacy questions, contact the app developer via the Google Play Store listing.</p></body></html>`;
+    triggerDownload(enc.encode(html), 'privacy-policy.html', 'text/html');
+    showToast('Downloaded privacy-policy.html');
+  });
+
+  $('btnLoadSample').addEventListener('click', () => {
+    state.ideFiles = { ...IDE_DEFAULTS };
+    state.ideActive = 'index.html';
+    $('appName').value = 'Pocket Tapper';
+    $('packageName').value = 'com.example.pockettapper';
+    validatePackage(); switchTab('editor');
+    showToast('Sample multi-file project loaded in Code IDE');
+  });
+
+  // ============================================================================
+  // DIRECT APK / AAB BUILD ACTION
+  // ============================================================================
+  $('btnBuildApk').addEventListener('click', async () => {
+    $('buildLog').innerHTML = '';
+    $('resultCard').classList.add('hidden');
+    $('btnDownloadAab').classList.add('hidden');
+    $('btnDownloadApk').classList.add('hidden');
+    if (!validatePackage()) { logLine('Invalid Package ID (must be e.g. com.example.myapp)', 'err'); return; }
+
+    const cfg = getConfig();
+    const fmt = $('outputFormat').value;
+    if (state.mode === 'url' && !/^https?:\/\//i.test($('liveUrlInput').value.trim())) {
+      logLine('Enter a valid http:// or https:// URL in the Live URL tab.', 'err'); return;
+    }
+    if (state.mode === 'files' && state.stagedFiles.size === 0) {
+      logLine('Upload an HTML file (or switch to Code IDE / click Load Sample) first.', 'err'); return;
+    }
+    const { startUrl, entries: webEntries } = collectWebEntries();
+
+    try {
+      $('buildBadge').textContent = 'Building...';
+      $('buildBadge').className = 'text-[11px] text-amber-300';
+      const slug = `${cfg.appName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'app'}-v${cfg.versionName}`;
+      logLine(state.mode === 'url' ? `Live URL target: ${startUrl}` : `Bundling ${webEntries.length} web asset(s)...`);
+
+      const icon192 = await getIconPngBytes(192);
+      const dexBytes = await buildDex(cfg.packageName, { noTitle: cfg.noTitle, startUrl });
+      logLine(`Compiled Dalvik classes.dex (${dexBytes.length} bytes)`, 'ok');
+      logLine('Note: Direct .dex build omits native file chooser/download callbacks. Use Gradle Export for native JSON import/export.', 'warn');
+
+      await ensureSigningKey(cfg.appName);
+      logLine('Prepared RSA-2048 X.509 signing certificate');
+
+      let inspectorRows = [], primaryBytes = null;
+      if (fmt === 'aab' || fmt === 'both') {
+        const aabEntries = [
+          { name: 'BundleConfig.pb', data: buildBundleConfigPb(), forceStore: false },
+          { name: 'base/manifest/AndroidManifest.xml', data: buildManifestProto(cfg), forceStore: false },
+          { name: 'base/dex/classes.dex', data: dexBytes, forceStore: false },
+          { name: 'base/resources.pb', data: buildResourcesPb(cfg.packageName, cfg.appName), forceStore: false },
+          { name: 'base/res/mipmap-xxhdpi-v4/ic_launcher.png', data: icon192, forceStore: true },
+          ...webEntries.map(w => ({ name: `base/assets/www/${w.rel}`, data: w.data, forceStore: w.forceStore }))
+        ];
+        logLine('Building Protobuf App Bundle (.aab) + PKCS#7 signature...');
+        const resAab = await buildSignedAab(aabEntries);
+        state.lastAabBytes = resAab.aab; state.lastAabName = `${slug}.aab`;
+        inspectorRows = resAab.inspectorRows; primaryBytes = resAab.aab;
+        $('btnDownloadAab').classList.remove('hidden');
+        logLine(`AAB ready (${(resAab.aab.length / 1024).toFixed(1)} KB)`, 'ok');
+      }
+      if (fmt === 'apk' || fmt === 'both') {
+        const apkEntries = [
+          { name: 'AndroidManifest.xml', data: buildManifestAxml(cfg), forceStore: false },
+          { name: 'classes.dex', data: dexBytes, forceStore: false },
+          { name: 'resources.arsc', data: buildArsc(cfg.packageName, cfg.appName), forceStore: true },
+          { name: 'res/mipmap-xxhdpi-v4/ic_launcher.png', data: icon192, forceStore: true },
+          ...webEntries.map(w => ({ name: `assets/www/${w.rel}`, data: w.data, forceStore: w.forceStore }))
+        ];
+        logLine('ZipAligning & signing .APK with APK Signature Scheme v2...');
+        const resApk = await buildSignedApk(apkEntries);
+        state.lastApkBytes = resApk.apk; state.lastApkName = `${slug}.apk`;
+        if (fmt === 'apk') { inspectorRows = resApk.inspectorRows; primaryBytes = resApk.apk; }
+        $('btnDownloadApk').classList.remove('hidden');
+        logLine(`APK ready (${(resApk.apk.length / 1024).toFixed(1)} KB)`, 'ok');
+      }
+
+      const digest = toHex(await sha256(primaryBytes));
+      state.lastSha256 = digest;
+      $('buildBadge').textContent = 'Done'; $('buildBadge').className = 'text-[11px] text-emerald-400';
+      $('resultSize').textContent = `${(primaryBytes.length / 1024).toFixed(1)} KB`;
+      $('resultMeta').textContent = `${cfg.packageName} · v${cfg.versionName} (${cfg.versionCode}) · API ${cfg.targetSdk}`;
+      $('resultSha').textContent = digest;
+      $('resultCard').classList.remove('hidden');
+
+      $('inspectorEmpty').classList.add('hidden'); $('inspectorTableWrap').classList.remove('hidden');
+      const tbody = $('inspectorBody'); tbody.innerHTML = '';
+      for (const row of inspectorRows) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td class="px-2.5 py-1.5 truncate max-w-[180px]">${row.name}</td><td class="px-2.5 py-1.5 text-emerald-400">${row.mode}</td><td class="px-2.5 py-1.5 text-right">${row.size} B</td>`;
+        tbody.appendChild(tr);
+      }
+    } catch (err) {
+      logLine(`Build failed: ${err.message}`, 'err');
+      $('buildBadge').textContent = 'Failed'; $('buildBadge').className = 'text-[11px] text-rose-400';
+    }
+  });
+
+  $('btnDownloadAab').addEventListener('click', () => {
+    if (!state.lastAabBytes) return;
+    triggerDownload(state.lastAabBytes, state.lastAabName, 'application/octet-stream');
+    showToast(`Downloading ${state.lastAabName}`);
+  });
+  $('btnDownloadApk').addEventListener('click', () => {
+    if (!state.lastApkBytes) return;
+    triggerDownload(state.lastApkBytes, state.lastApkName, 'application/vnd.android.package-archive');
+    showToast(`Downloading ${state.lastApkName}`);
+  });
+  $('btnCopySha').addEventListener('click', async () => {
+    if (!state.lastSha256) return;
+    try { await navigator.clipboard.writeText(state.lastSha256); }
+    catch {
+      const ta = document.createElement('textarea'); ta.value = state.lastSha256;
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    showToast('SHA-256 copied');
+  });
+
+  renderIconPreview();
+})();
+</script>
+</body>
+              </html>
