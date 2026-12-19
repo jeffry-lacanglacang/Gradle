@@ -29,10 +29,16 @@ jobs:
           PKG="com.example.html2apk"
           PKG_DIR="app/src/main/java/com/example/html2apk"
 
-          mkdir -p "$PKG_DIR" app/src/main/res/values app/src/main/assets/www
+          mkdir -p "$PKG_DIR" app/src/main/res/values app/src/main/res/drawable app/src/main/assets/www
 
-          # Copy your index.html (and any sibling assets if you add them later)
+          # Copy your index.html (and icon.png if present in the repo root)
           cp index.html app/src/main/assets/www/index.html
+          if [ -f icon.png ]; then
+            cp icon.png app/src/main/res/drawable/ic_launcher.png
+            ICON_ATTR='android:icon="@drawable/ic_launcher"'
+          else
+            ICON_ATTR=""
+          fi
 
           cat <<'EOF' > settings.gradle
           pluginManagement {
@@ -91,7 +97,7 @@ jobs:
           </resources>
           EOF
 
-          cat <<'EOF' > app/src/main/AndroidManifest.xml
+          cat <<EOF > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
@@ -102,6 +108,7 @@ jobs:
               <application
                   android:allowBackup="true"
                   android:label="@string/app_name"
+                  $ICON_ATTR
                   android:hardwareAccelerated="true"
                   android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
                   <activity
