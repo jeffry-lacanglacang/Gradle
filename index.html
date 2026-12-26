@@ -1236,8 +1236,22 @@ btn?.addEventListener('click', () => {
   }
 
   function injectLoadingScreenIntoEntries(webEntries, cfg, iconBytes) {
-    if (!cfg.loadingScreen) return webEntries;
     const dec = new TextDecoder();
+    const launchBg = cfg.loadingScreen ? cfg.splashBgColor : cfg.statusBarColor;
+    const baseBgStyle = `<style id="h2a-bg-init">:where(html,body){background-color:${launchBg};}</style>`;
+    if (!cfg.loadingScreen) {
+      return webEntries.map(entry => {
+        if (entry.rel.toLowerCase() !== 'index.html') return entry;
+        let html = dec.decode(entry.data);
+        if (html.includes('id="h2a-bg-init"')) return entry;
+        if (/<head[^>]*>/i.test(html)) {
+          html = html.replace(/<head([^>]*)>/i, `<head$1>${baseBgStyle}`);
+        } else {
+          html = baseBgStyle + html;
+        }
+        return { ...entry, data: enc.encode(html) };
+      });
+    }
     const iconUri = `data:image/png;base64,${toBase64(iconBytes)}`;
     const bg = cfg.splashBgColor;
     const accent = cfg.splashAccentColor;
@@ -1254,7 +1268,7 @@ btn?.addEventListener('click', () => {
 <style id="h2a-splash-style">
 @keyframes h2aSpin{to{transform:rotate(360deg)}}
 @keyframes h2aIndet{0%{transform:translateX(-100%)}100%{transform:translateX(220%)}}
-#h2a-splash{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:${bg};color:${textColor};font-family:system-ui,-apple-system,sans-serif;transition:opacity .28s ease}
+#h2a-splash{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:${bg};color:${textColor};font-family:system-ui,-apple-system,sans-serif;opacity:1;transition:opacity .32s ease}
 #h2a-splash.h2a-hide{opacity:0;pointer-events:none}
 #h2a-splash .h2a-ico{width:84px;height:84px;border-radius:20px;box-shadow:0 12px 30px rgba(0,0,0,.32)}
 #h2a-splash .h2a-ttl{font-size:20px;font-weight:700;letter-spacing:-.01em}
@@ -1276,10 +1290,15 @@ ${safeSub ? `  <div class="h2a-sub">${safeSub}</div>` : ''}
     if(done)return;done=true;
     var wait=Math.max(0,min-(Date.now()-t0));
     setTimeout(function(){
-      var el=document.getElementById('h2a-splash');
-      if(!el)return;
-      el.classList.add('h2a-hide');
-      setTimeout(function(){if(el&&el.parentNode)el.parentNode.removeChild(el);},320);
+      var finish=function(){
+        var el=document.getElementById('h2a-splash');
+        if(!el)return;
+        el.classList.add('h2a-hide');
+        setTimeout(function(){if(el&&el.parentNode)el.parentNode.removeChild(el);},360);
+      };
+      if(window.requestAnimationFrame){
+        requestAnimationFrame(function(){requestAnimationFrame(finish);});
+      }else{finish();}
     },wait);
   }
   if(document.readyState==='complete'){hide();}
@@ -1291,10 +1310,13 @@ ${safeSub ? `  <div class="h2a-sub">${safeSub}</div>` : ''}
       if (entry.rel.toLowerCase() !== 'index.html') return entry;
       let html = dec.decode(entry.data);
       if (html.includes('id="h2a-splash"')) return entry;
+      if (/<head[^>]*>/i.test(html) && !html.includes('id="h2a-bg-init"')) {
+        html = html.replace(/<head([^>]*)>/i, `<head$1>${baseBgStyle}`);
+      }
       if (/<body[^>]*>/i.test(html)) {
         html = html.replace(/<body([^>]*)>/i, `<body$1>${splashMarkup}`);
       } else {
-        html = splashMarkup + html;
+        html = baseBgStyle + splashMarkup + html;
       }
       return { ...entry, data: enc.encode(html) };
     });
@@ -1374,10 +1396,17 @@ ${safeSub ? `  <div class="h2a-sub">${safeSub}</div>` : ''}
   // ============================================================================
   // DALVIK DEX 035 COMPILER
   // ============================================================================
+  function hexToArgbInt(hex, fallback = 0xFF0B1120) {
+    const clean = String(hex || '').replace('#', '').trim();
+    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return fallback | 0;
+    return (0xFF000000 | parseInt(clean, 16)) | 0;
+  }
+
   async function buildDex(packageName, options = {}) {
     const pkgInternal = 'L' + packageName.replace(/\./g, '/') + '/MainActivity;';
     const noTitle = options.noTitle !== false;
     const startUrl = options.startUrl || 'file:///android_asset/www/index.html';
+    const bgColorInt = hexToArgbInt(options.bgColor || '#0b1120');
 
     const rawStrings = new Set([
       pkgInternal, 'Landroid/app/Activity;', 'Landroid/content/Context;', 'Landroid/os/Bundle;',
@@ -1386,7 +1415,7 @@ ${safeSub ? `  <div class="h2a-sub">${safeSub}</div>` : ''}
       'V', 'Z', 'I', 'L', '<init>', 'onCreate', 'onBackPressed', 'requestWindowFeature',
       'getSettings', 'setJavaScriptEnabled', 'setDomStorageEnabled', 'setDatabaseEnabled',
       'setAllowFileAccess', 'setAllowFileAccessFromFileURLs', 'setAllowUniversalAccessFromFileURLs',
-      'setMixedContentMode', 'setMediaPlaybackRequiresUserGesture', 'setWebContentsDebuggingEnabled',
+      'setBackgroundColor', 'setMixedContentMode', 'setMediaPlaybackRequiresUserGesture', 'setWebContentsDebuggingEnabled',
       'setWebViewClient', 'setWebChromeClient', 'setContentView', 'loadUrl',
       'canGoBack', 'goBack', 'webView', startUrl, 'VL', 'VZ', 'VI', 'ZI'
     ]);
@@ -1448,6 +1477,7 @@ ${safeSub ? `  <div class="h2a-sub">${safeSub}</div>` : ''}
       { cls: 'Landroid/webkit/WebSettings;', name: 'setMediaPlaybackRequiresUserGesture', ret: 'V', params: ['Z'] },
       { cls: 'Landroid/webkit/WebView;', name: '<init>', ret: 'V', params: ['Landroid/content/Context;'] },
       { cls: 'Landroid/webkit/WebView;', name: 'getSettings', ret: 'Landroid/webkit/WebSettings;', params: [] },
+      { cls: 'Landroid/webkit/WebView;', name: 'setBackgroundColor', ret: 'V', params: ['I'] },
       { cls: 'Landroid/webkit/WebView;', name: 'setWebContentsDebuggingEnabled', ret: 'V', params: ['Z'] },
       { cls: 'Landroid/webkit/WebView;', name: 'setWebViewClient', ret: 'V', params: ['Landroid/webkit/WebViewClient;'] },
       { cls: 'Landroid/webkit/WebView;', name: 'setWebChromeClient', ret: 'V', params: ['Landroid/webkit/WebChromeClient;'] },
@@ -1490,6 +1520,8 @@ ${safeSub ? `  <div class="h2a-sub">${safeSub}</div>` : ''}
       0x206e, methodIdx('Landroid/webkit/WebSettings;', 'setMixedContentMode', 'V', ['I']), 0x0010,
       0x206e, methodIdx('Landroid/webkit/WebSettings;', 'setMediaPlaybackRequiresUserGesture', 'V', ['Z']), 0x0010,
       0x3054, fieldIdx(pkgInternal, 'webView'),
+      0x0114, bgColorInt & 0xFFFF, (bgColorInt >>> 16) & 0xFFFF,
+      0x206e, methodIdx('Landroid/webkit/WebView;', 'setBackgroundColor', 'V', ['I']), 0x0010,
       0x0222, typeIdx('Landroid/webkit/WebViewClient;'),
       0x1070, methodIdx('Landroid/webkit/WebViewClient;', '<init>', 'V', []), 0x0002,
       0x206e, methodIdx('Landroid/webkit/WebView;', 'setWebViewClient', 'V', ['Landroid/webkit/WebViewClient;']), 0x0020,
@@ -1673,7 +1705,7 @@ ${safeSub ? `  <div class="h2a-sub">${safeSub}</div>` : ''}
   function buildManifestAxml(cfg) {
     const ANDROID_NS = 'http://schemas.android.com/apk/res/android';
     const attrIds = [
-      ['label', 0x01010001], ['icon', 0x01010002], ['name', 0x01010003],
+      ['theme', 0x01010000], ['label', 0x01010001], ['icon', 0x01010002], ['name', 0x01010003],
       ['exported', 0x01010010], ['screenOrientation', 0x0101001e], ['configChanges', 0x0101001f],
       ['scheme', 0x01010027], ['minSdkVersion', 0x0101020c], ['versionCode', 0x0101021b],
       ['versionName', 0x0101021c], ['targetSdkVersion', 0x01010270],
@@ -1718,12 +1750,17 @@ ${safeSub ? `  <div class="h2a-sub">${safeSub}</div>` : ''}
       startTag('uses-permission', [{ ns: true, name: 'name', type: 0x03, val: p }]);
       endTag('uses-permission');
     }
-    startTag('application', [
+    const launchBg = cfg.loadingScreen ? cfg.splashBgColor : cfg.statusBarColor;
+    const appAttrs = [
       { ns: true, name: 'label', type: 0x01, val: 0x7F020000 },
       { ns: true, name: 'icon', type: 0x01, val: 0x7F010000 },
       { ns: true, name: 'hardwareAccelerated', type: 0x12, val: cfg.hwAccel ? 0xFFFFFFFF : 0 },
       { ns: true, name: 'usesCleartextTraffic', type: 0x12, val: cfg.cleartext ? 0xFFFFFFFF : 0 }
-    ]);
+    ];
+    if (!isLightHexColor(launchBg)) {
+      appAttrs.unshift({ ns: true, name: 'theme', type: 0x01, val: 0x0103022e });
+    }
+    startTag('application', appAttrs);
     const orientVal = cfg.orientation === 'portrait' ? 1 : (cfg.orientation === 'landscape' ? 0 : -1);
     const actAttrs = [
       { ns: true, name: 'name', type: 0x03, val: cfg.packageName + '.MainActivity' },
@@ -1840,12 +1877,17 @@ ${safeSub ? `  <div class="h2a-sub">${safeSub}</div>` : ''}
     if (cfg.orientation === 'portrait') actAttrs.push(attr(ANDROID_NS, 'screenOrientation', '1', 0x0101001e, itemInt(1)));
     else if (cfg.orientation === 'landscape') actAttrs.push(attr(ANDROID_NS, 'screenOrientation', '0', 0x0101001e, itemInt(0)));
 
-    const appNode = elem('application', [
+    const launchBgPb = cfg.loadingScreen ? cfg.splashBgColor : cfg.statusBarColor;
+    const appProtoAttrs = [
       attr(ANDROID_NS, 'label', '@string/app_name', 0x01010001, itemRef(0x7F020000)),
       attr(ANDROID_NS, 'icon', '@mipmap/ic_launcher', 0x01010002, itemRef(0x7F010000)),
       attr(ANDROID_NS, 'hardwareAccelerated', String(cfg.hwAccel), 0x010102d3, itemBool(cfg.hwAccel)),
       attr(ANDROID_NS, 'usesCleartextTraffic', String(cfg.cleartext), 0x010104ec, itemBool(cfg.cleartext))
-    ], [elem('activity', actAttrs, actChildren)]);
+    ];
+    if (!isLightHexColor(launchBgPb)) {
+      appProtoAttrs.unshift(attr(ANDROID_NS, 'theme', '@android:style/Theme.Material.NoActionBar', 0x01010000, itemRef(0x0103022e)));
+    }
+    const appNode = elem('application', appProtoAttrs, [elem('activity', actAttrs, actChildren)]);
 
     const manifestChildren = [
       elem('uses-sdk', [
@@ -2188,7 +2230,7 @@ ${perms}
         android:label="@string/app_name"
         android:hardwareAccelerated="${cfg.hwAccel}"
         android:usesCleartextTraffic="${cfg.cleartext}"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        android:theme="@style/AppTheme">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -2213,6 +2255,7 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -2260,10 +2303,14 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         ${cfg.noTitle ? 'requestWindowFeature(Window.FEATURE_NO_TITLE);' : ''}
+        int launchBgColor = Color.parseColor("${cfg.loadingScreen ? cfg.splashBgColor : cfg.statusBarColor}");
+        getWindow().setBackgroundDrawable(new ColorDrawable(launchBgColor));
         getWindow().setStatusBarColor(Color.parseColor("${cfg.statusBarColor}"));
+        getWindow().setNavigationBarColor(launchBgColor);
         WebView.setWebContentsDebuggingEnabled(true);
 
         webView = new WebView(this);
+        webView.setBackgroundColor(launchBgColor);
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -2379,6 +2426,7 @@ public class MainActivity extends Activity {
         });
 
         ${cfg.loadingScreen ? `FrameLayout root = new FrameLayout(this);
+        webView.setAlpha(0f);
         root.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
@@ -2464,14 +2512,15 @@ public class MainActivity extends Activity {
         if (splashOverlay == null || splashDismissed) return;
         splashDismissed = true;
         long elapsed = System.currentTimeMillis() - splashStartTime;
-        long delay = Math.max(0L, SPLASH_MIN_DURATION_MS - elapsed);
+        long delay = Math.max(120L, SPLASH_MIN_DURATION_MS - elapsed);
         splashOverlay.postDelayed(new Runnable() {
             @Override
             public void run() {
                 if (splashOverlay == null) return;
+                webView.animate().alpha(1f).setDuration(320).start();
                 splashOverlay.animate()
                         .alpha(0f)
-                        .setDuration(280)
+                        .setDuration(320)
                         .withEndAction(new Runnable() {
                             @Override
                             public void run() {
@@ -2624,7 +2673,11 @@ public class MainActivity extends Activity {
     const rootBuildGradle = `plugins {\n    id 'com.android.application' version '8.5.2' apply false\n}\n`;
     const appBuildGradle = `plugins {\n    id 'com.android.application'\n}\n\nandroid {\n    namespace '${cfg.packageName}'\n    compileSdk ${cfg.targetSdk}\n\n    defaultConfig {\n        applicationId "${cfg.packageName}"\n        minSdk 24\n        targetSdk ${cfg.targetSdk}\n        versionCode ${cfg.versionCode}\n        versionName "${cfg.versionName}"\n    }\n\n    signingConfigs {\n        release {\n            def ksPath = System.getenv("KEYSTORE_PATH") ?: "release-key.jks"\n            if (file(ksPath).exists()) {\n                storeFile file(ksPath)\n                storePassword System.getenv("KEYSTORE_PASSWORD")\n                keyAlias System.getenv("KEY_ALIAS")\n                keyPassword System.getenv("KEY_PASSWORD")\n            }\n        }\n    }\n\n    buildTypes {\n        release {\n            minifyEnabled false\n            if (System.getenv("KEYSTORE_PASSWORD")) {\n                signingConfig signingConfigs.release\n            }\n        }\n    }\n\n    compileOptions {\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }\n}\n`;
     const gradleProps = `org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\nandroid.useAndroidX=true\n`;
+    const launchBg = cfg.loadingScreen ? cfg.splashBgColor : cfg.statusBarColor;
     const stringsXml = `<resources>\n    <string name="app_name">${cfg.appName.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</string>\n</resources>\n`;
+    const colorsXml = `<resources>\n    <color name="splash_bg">${launchBg}</color>\n    <color name="status_bar_bg">${cfg.statusBarColor}</color>\n</resources>\n`;
+    const launchScreenXml = `<?xml version="1.0" encoding="utf-8"?>\n<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n    <item android:drawable="@color/splash_bg" />\n</layer-list>\n`;
+    const stylesXml = `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <style name="AppTheme" parent="android:Theme.DeviceDefault.NoActionBar">\n        <item name="android:windowBackground">@drawable/launch_screen</item>\n        <item name="android:windowContentOverlay">@null</item>\n        <item name="android:statusBarColor">@color/status_bar_bg</item>\n        <item name="android:navigationBarColor">@color/splash_bg</item>\n    </style>\n</resources>\n`;
     const readme = `# ${cfg.appName}\n\nExported from **HTML to APK & AAB Studio v3.0**.\n\nIncludes native Android WebView support for:\n- File imports (\`WebChromeClient.onShowFileChooser\` with \`*/*\` filter so \`.json\` files are selectable)\n- File exports (\`window.Android.saveFile(filename, content)\` / \`window.AndroidBridge.saveFile(...)\` via Storage Access Framework \`ACTION_CREATE_DOCUMENT\`)\n- \`DownloadListener\` for \`data:\` and \`http(s):\` downloads\n- Offline-aware WebView cache (\`LOAD_CACHE_ELSE_NETWORK\` when offline, \`LOAD_DEFAULT\` when online) + DOM/database storage${cfg.loadingScreen ? `\n- Native launch loading screen (style: \`${cfg.splashStyle}\`, min duration: ${cfg.splashDuration} ms)` : ''}\n\n## How to Build\n1. Open this folder in **Android Studio** (Gradle sync will configure the wrapper automatically), OR\n2. Push to **GitHub** and run the included \`.github/workflows/build-apk.yml\` workflow (uses Gradle 8.7 via \`gradle/actions/setup-gradle@v4\` — no \`gradlew\` wrapper needed).\n`;
 
     const densities = [['mipmap-mdpi', 48], ['mipmap-hdpi', 72], ['mipmap-xhdpi', 96], ['mipmap-xxhdpi', 144], ['mipmap-xxxhdpi', 192]];
@@ -2643,6 +2696,9 @@ public class MainActivity extends Activity {
       { name: 'app/src/main/AndroidManifest.xml', data: enc.encode(manifestXml), forceStore: false },
       { name: `app/src/main/java/${pkgPath}/MainActivity.java`, data: enc.encode(mainActivityJava), forceStore: false },
       { name: 'app/src/main/res/values/strings.xml', data: enc.encode(stringsXml), forceStore: false },
+      { name: 'app/src/main/res/values/colors.xml', data: enc.encode(colorsXml), forceStore: false },
+      { name: 'app/src/main/res/values/styles.xml', data: enc.encode(stylesXml), forceStore: false },
+      { name: 'app/src/main/res/drawable/launch_screen.xml', data: enc.encode(launchScreenXml), forceStore: false },
       ...iconEntries,
       ...web.entries.map(w => ({ name: `app/src/main/assets/www/${w.rel}`, data: w.data, forceStore: w.forceStore }))
     ];
@@ -3063,16 +3119,21 @@ public class MainActivity extends Activity {
       logLine(state.mode === 'url' ? `Live URL target: ${startUrl}` : `Bundling ${webEntries.length} web asset(s)...`);
 
       const icon192 = await getIconPngBytes(192);
+      const launchBg = cfg.loadingScreen ? cfg.splashBgColor : cfg.statusBarColor;
       let buildWebEntries = webEntries;
-      if (cfg.loadingScreen) {
-        if (state.mode === 'url') {
+      if (state.mode === 'url') {
+        if (cfg.loadingScreen) {
           logLine('Loading screen note: Live URL apps require Gradle Project Export (.zip) for the native Android splash overlay.', 'warn');
+        }
+      } else {
+        buildWebEntries = injectLoadingScreenIntoEntries(webEntries, cfg, icon192);
+        if (cfg.loadingScreen) {
+          logLine(`Injected loading screen (${cfg.splashStyle}, ${cfg.splashDuration} ms) + anti-white-flash background (${launchBg})`, 'ok');
         } else {
-          buildWebEntries = injectLoadingScreenIntoEntries(webEntries, cfg, icon192);
-          logLine(`Injected loading screen (${cfg.splashStyle}, ${cfg.splashDuration} ms) into index.html`, 'ok');
+          logLine(`Applied anti-white-flash WebView background (${launchBg})`, 'ok');
         }
       }
-      const dexBytes = await buildDex(cfg.packageName, { noTitle: cfg.noTitle, startUrl });
+      const dexBytes = await buildDex(cfg.packageName, { noTitle: cfg.noTitle, startUrl, bgColor: launchBg });
       logLine(`Compiled Dalvik classes.dex (${dexBytes.length} bytes)`, 'ok');
       logLine('Note: Direct .dex build omits native file chooser/download callbacks. Use Gradle Export for native JSON import/export.', 'warn');
 
